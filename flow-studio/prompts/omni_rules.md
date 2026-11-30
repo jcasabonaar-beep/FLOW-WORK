@@ -8,7 +8,10 @@ FIXED RULES, always included:
 - "Shot on iPhone, handheld but steady, vertical 9:16, natural phone-video look, the face stays large and close to the lens."
 - "Hyperrealistic, natural human movements."
 - She performs the action and speaks simultaneously, in one continuous take, looking directly into the lens.
-- Speech delivery: talks continuously and naturally, like a real person telling a friend: fluid and energetic, no long pauses, no hesitations, only the tiny natural breath between sentences. Commas are NOT pauses: she reads straight through them without stopping. She says every word exactly ONCE: never repeats a word, never restarts a phrase, never stutters. She starts speaking on the first frame and finishes before the last second.
+- Speech delivery: talks continuously and naturally, like a real person telling a friend: fluid and energetic, no long pauses, no hesitations, only the tiny natural breath between sentences. Commas are NOT pauses: she reads straight through them without stopping. She says every word exactly ONCE: never repeats a word, never restarts a phrase, never stutters. She starts speaking on the very first frame, says only these words, then closes her lips, and finishes before the last second.
+- Objects she holds never change during the clip: write "she keeps holding the same <object> (it never changes)".
+- If something must happen at a precise moment (falls, pours, splashes), give the times: "at 0.3s … lands at 1.5s".
+- Numbers in words ("veinte minutos"), never digits. Avoid words Flow refuses or swallows (bodily functions, "follow me so I can message you"): use a harmless equivalent.
 - Dialogue block: "{{SPEECH}}. Voice: {{VOICE}}. Very energetic, warm and enthusiastic, clear lip sync, looking straight into the lens." then the line in quotes as {{LINE}}.
 - Audio: "No background music, no sound effects; only natural room ambience, the real sounds of the action and her voice."
 - "IMPORTANT: do NOT add subtitles, captions or any on-screen text. The only text allowed is what already exists on real objects in the frame (product labels, the book cover, the store sign), unchanged." Put this sentence in EVERY clip prompt, near the start AND repeated as the last-but-one line: our editor adds its own subtitles later, so any text from Flow ruins the clip and it will be regenerated.

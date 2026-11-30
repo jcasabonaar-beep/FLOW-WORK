@@ -51,3 +51,13 @@
 ## Recordatorio
 - 📌 Añadir más cuentas al Investigador (objetivo 8-10, estilo @saludconisabel: experimentos, maquetas, remedio sobre otra persona). Quitar `wellnesseverydayh` (ya no existe). Sale en 🏠 Hoy y en el resumen del domingo hasta llegar a 8.
 - 📌 Obsidian (pendiente de concretar qué: ¿guardar ahí ideas, guiones, lecciones y resultados?).
+
+## Del otro proyecto (habilidad replica-reel-avatar, guardada en .claude/skills/)
+Ya metido en Flow Studio: sus 24 lecciones (prompts/lecciones_replica.md) en el robot de Flow y en las reglas del Director (luz neutra, botella sin etiqueta, objeto que no cambia, números en letra, frases que Flow rechaza, hablar desde el primer fotograma).
+Plan pendiente, por orden:
+1. Duración del clip según las palabras: 4 s (≤8), 6 s (≤14), 8 s (≤22) y pasar a Omni 1.2 Flash. El mayor ahorro de Flow.
+2. Imagen maestra + Personaje de Flow + modo Agente para varias imágenes de golpe.
+3. Voz fija con ElevenLabs sobre el audio final (mezcla_voz.py, que conserva los sonidos), sin Voice Isolator por defecto.
+4. Modo multi-avatar (2-3 avatares: Personaje, voz, IG/FB, calendario e idioma propios).
+5. Perfil Salvora: bote en vez de libro, CTA "Search Salvora on Amazon", sin medicamentos ni otras marcas, inglés americano.
+6. Pre-hook con otra persona en recuadro (prehook.py) y zoom por tipo de plano.

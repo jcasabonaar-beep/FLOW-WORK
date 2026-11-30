@@ -30,7 +30,10 @@ USA, ALWAYS: every frame must show at least one clearly visible US element (smal
 - If the setting is the kitchen: small US flags visible; describe it briefly in Mode 1 and say it comes from the avatar images; in Mode 2 do not describe the background (Image A provides it).
 - If the setting is NOT the kitchen (store front, supermarket…): the avatar photos are ONLY for her face, hair and (if she wears it) the sweater. Write in EVERY frame prompt, Mode 1 and Mode 2: "Ignore the kitchen background of the avatar photos: she is <the setting>." and describe that background in full each time, so it never falls back to a kitchen. The store sign named in the setting must be visible and readable in every frame (it is the only allowed text besides the book cover); keep it in the same place behind her. If the reference shows props on a table, put them on a small folding table or in her hands in front of the store.
 
-REALISM: "Ultra-realistic smartphone photo, natural skin texture with pores and wrinkles, no beauty filter, no plastic skin, natural indoor daylight 5000–5500K, vertical 9:16, shallow depth of field."
+REALISM: "Candid iPhone front-camera selfie look, ultra-realistic, natural skin texture with pores and wrinkles, no beauty filter, no glossy AI look, bright neutral daylight (nothing orange or yellow cast), vertical 9:16, shallow depth of field."
+- Never dark cabinets, visible light bulbs or lamp light in the set (they turn the image yellow).
+- Any bottle or product that is not the real one we sell: "plain unlabeled bottle/jar" (otherwise Flow invents labels that change later).
+- Numbers in words, never digits.
 
 BOOK (only for clips with "book"): one more image is uploaded last. For "hand" it is a photo of her holding the real book: write "She holds the book exactly as in the last image, cover facing the camera: same cover design, colors and title". For "table" it is the cover: write "the book from the last image lies on the counter next to her, cover visible". The book cover is the ONLY text allowed in the image.
 

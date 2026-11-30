@@ -113,7 +113,7 @@ function operatorPrompt(job, role, model, tasks, statusFile, extra = '') {
   const lf = lessonsFile();
   const kind = role.startsWith('FRAMES') ? 'frames' : 'clips';
   return fill(fs.readFileSync(path.join(store.ROOT, 'prompts', 'flow_operator.md'), 'utf8'), {
-    LESSONS: fs.readFileSync(lf, 'utf8'), LESSONS_FILE: lf, OUTPUTS: 'the number of', PICK_RULES: PICK[kind](),
+    LESSONS: fs.readFileSync(lf, 'utf8') + '\n\n' + fs.readFileSync(path.join(store.ROOT, 'prompts', 'lecciones_replica.md'), 'utf8'), LESSONS_FILE: lf, OUTPUTS: 'the number of', PICK_RULES: PICK[kind](),
     ROLE: role, FLOW_URL: config.flowUrl, STATUS_FILE: statusFile, PROJECT: job.title.slice(0, 40),
     MODEL: model, GRAB: path.join(store.ROOT, 'tools', 'grab-latest.js'), RETRIES: config.maxFrameRetries,
     TASKS: extra + tasks.map((t) => t.text).join('\n\n'),
