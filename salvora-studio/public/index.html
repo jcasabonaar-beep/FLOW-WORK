@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salvora Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="side">
+  <div class="brand">Salvora <b>Studio</b></div>
+  <button class="primary wide big" id="btnNew">＋ Nuevo vídeo</button>
+  <nav class="nav">
+    <button data-view="home">🏠 Hoy <span class="count" id="navWait" hidden></span></button>
+    <button data-view="publish">📅 Publicar <span class="count" id="navPub" hidden></span></button>
+    <button data-view="ideas">💡 Ideas</button>
+    <button data-view="library">🎬 Terminados</button>
+    <button data-view="results">📈 Resultados</button>
+    <button data-view="settings">⚙️ Ajustes</button>
+  </nav>
+  <div id="sideStats" class="side-stats"></div>
+  <div id="jobList"></div>
+</aside>
+
+<main id="main">
+  <section id="home" hidden>
+    <header class="job-head"><div><h1>🏠 Hoy</h1><div class="muted" id="hMeta"></div></div>
+      <div class="head-actions"><button id="btnHomeIdeas">💡 Buscar ideas</button><button class="primary" id="btnHomeNew">＋ Nuevo vídeo</button></div></header>
+    <div id="hAlerts"></div>
+    <div class="home-grid" id="hAvatars"></div>
+  </section>
+  <div id="empty" class="empty" hidden>
+    <h1>Salvora Studio</h1>
+    <p>Pulsa <b>＋ Nuevo vídeo</b>, elige el avatar y pega el link del reel (Instagram o Facebook).</p>
+  </div>
+  <section id="ideas" hidden>
+    <header class="job-head">
+      <div><h1>💡 Ideas</h1><div class="muted" id="iMeta"></div></div>
+      <div class="head-actions"><button id="btnStopIdeas" hidden>⏹ Detener</button><button class="primary" id="btnRunIdeas">🔎 Sugerir</button></div>
+    </header>
+    <div class="avtabs" data-tabs="ideas"></div>
+    <div class="ideas-top">
+      <div class="muted" style="font-size:13px">El Investigador de cada avatar revisa las cuentas de su nicho y te trae los reels que han dado un salto de visitas, con el guion en inglés listo. En cada idea: <b>🎬 Crear vídeo</b> o <b>🧠 Variaciones</b>. Las cuentas que vigila se cambian aquí abajo.</div>
+      <div class="room-mini" id="iRoom"></div>
+    </div>
+    <div class="notes"><label style="margin-top:0">🔎 Cuentas que vigila (una por línea, sin @; las de Facebook terminan en "(FB)". Se guarda al salir de la casilla)<textarea id="inAccounts" rows="4"></textarea></label><div id="sugAccounts"></div></div>
+    <div class="cards" id="ideaCards"></div>
+  </section>
+  <section id="library" hidden>
+    <header class="job-head"><div><h1>🎬 Terminados</h1><div class="muted" id="libMeta"></div></div></header>
+    <div class="avtabs" data-tabs="library"></div>
+    <div id="libCards"></div>
+  </section>
+  <section id="results" hidden>
+    <header class="job-head">
+      <div><h1>📈 Resultados</h1><div class="muted" id="rMeta"></div></div>
+      <div class="head-actions"><button id="btnStopResults" hidden>⏹ Detener</button><button class="primary" id="btnRunResults">📈 Analizar ahora</button></div>
+    </header>
+    <div class="avtabs" data-tabs="results"></div>
+    <div class="ideas-top">
+      <div id="rReport"></div>
+      <div class="room-mini" id="rRoom"></div>
+    </div>
+    <div id="rLearn"></div>
+    <div id="rTable"></div>
+  </section>
+  <section id="publish" hidden>
+    <header class="job-head"><div><h1>📅 Publicar</h1><div class="muted">Cada cuenta con su calendario: 2 vídeos al día la primera semana, luego 3 y luego 4-5, con 2 h mínimo entre posts, a la hora de su ciudad. Tú los programas en Instagram/Facebook y pulsas ✓ Publicado.</div></div></header>
+    <div class="avtabs" data-tabs="publish"></div>
+    <div class="notes" id="pubHours"></div>
+    <div id="pubList"></div>
+  </section>
+  <section id="settings" hidden>
+    <header class="job-head"><div><h1>⚙️ Ajustes</h1><div class="muted">Lo que configuras una vez. Se guarda en tu PC y no se pierde al actualizar.</div></div></header>
+    <h2 class="sec">🩺 Estado del sistema <button class="small" id="btnHealth">Comprobar</button></h2>
+    <div class="notes" id="healthBox"><span class="muted">Pulsa Comprobar para ver si todo está instalado y conectado.</span></div>
+    <h2 class="sec">🎙️ ElevenLabs (voz de los avatares)</h2>
+    <div class="notes" id="elevenBox"></div>
+    <h2 class="sec">⚖️ Límites y carpetas</h2>
+    <div class="notes" id="limitsBox"></div>
+    <h2 class="sec">👩 Avatares</h2>
+    <div id="avatarsBox"></div>
+    <h2 class="sec">📱 Avisos al móvil</h2>
+    <div class="notes" id="notifyBox"></div>
+    <h2 class="sec">☁️ Google Drive</h2>
+    <div class="notes" id="driveBox"></div>
+    <h2 class="sec">💾 Copia de seguridad</h2>
+    <div class="notes" id="backupBox"></div>
+  </section>
+  <section id="job" hidden>
+    <header class="job-head">
+      <div>
+        <h1 id="jTitle"></h1>
+        <div class="muted" id="jMeta"></div>
+      </div>
+      <div class="head-actions">
+        <button id="btnPauseAll">⏸ Pausar todo</button>
+        <button id="btnContinue" class="primary">▶ Continuar</button>
+        <details class="more"><summary>⋯ Más</summary><div class="menu">
+          <button id="btnAnalyze" title="Por qué es viral la referencia y 6 ideas con la misma fórmula">🧠 Ideas como esta</button>
+          <button id="btnReEdit" title="Vuelve a montar el vídeo (no gasta Flow) y le vuelve a poner la voz">✂️ Rehacer edición</button>
+          <button id="btnReVoice" title="Vuelve a cambiar la voz con ElevenLabs sobre el montaje actual">🎙️ Rehacer voz</button>
+          <button id="btnResetFrames" title="Borra imágenes y clips y los vuelve a generar con el mismo plan">↻ Rehacer imágenes</button>
+          <button id="btnResetPlan" title="Borra todo y el Director rehace el plan">↻ Rehacer plan</button>
+          <button id="btnArchive" title="Lo quita de la lista (los archivos se quedan en el PC)">🗑 Archivar</button>
+        </div></details>
+      </div>
+    </header>
+    <div class="viewtabs"><button data-mode="floor">🏢 Oficina</button><button data-mode="panel">📋 Panel</button></div>
+    <ol class="stages" id="stages"></ol>
+    <div id="alert" class="alert" hidden></div>
+    <div class="floor" id="floor" hidden></div>
+    <div class="offices" id="offices"></div>
+    <div id="stagePanel"></div>
+    <div id="analysis"></div>
+  </section>
+</main>
+
+<dialog id="dlgNew">
+  <form method="dialog" id="formNew">
+    <h2>Nuevo vídeo</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:6px">¿Para qué avatar?</div>
+    <div class="av-pick" id="avPick"></div>
+    <label>Link del reel de referencia (Instagram o Facebook) <input name="url" placeholder="https://www.instagram.com/reel/…  ·  https://www.facebook.com/reel/…"></label>
+    <div class="type-pick">
+      <div class="muted" style="font-size:12px;margin-bottom:6px">¿Qué tipo de vídeo es?</div>
+      <label class="type"><input type="radio" name="videoType" value="crecimiento" checked> <b>🚀 Crecimiento</b><span>Máxima viralidad. Al final: "Comment YES" + seguir la cuenta</span></label>
+      <label class="type"><input type="radio" name="videoType" value="venta"> <b>💰 Venta</b><span>El bote de Salvora 20+ s en pantalla y "Search Salvora on Amazon" dicho 2 veces</span></label>
+    </div>
+    <div class="type-pick">
+      <div class="muted" style="font-size:12px;margin-bottom:6px">¿Cómo lo hago?</div>
+      <label class="type"><input type="radio" name="mode" value="revisar" checked> <b>✋ Lo reviso yo</b><span>Una sola parada: guion + imágenes. Luego tu OK al vídeo final</span></label>
+      <label class="type"><input type="radio" name="mode" value="auto"> <b>🚀 Todo directo</b><span>Sin paradas: si la revisión automática sale en verde, lo guarda en Vídeos terminados</span></label>
+    </div>
+    <label>Notas para el director (opcional) <textarea name="notes" rows="3" placeholder="Ej.: cambia la bebida por un matcha; que lo cuente en la encimera; hook más corto…"></textarea></label>
+    <details><summary class="muted">Nombre y guion (opcional)</summary>
+      <label>Nombre <input name="title" placeholder="Se pone solo"></label>
+      <label>Guion (si no hay link, o para forzar uno) <textarea name="script" rows="6" placeholder="Si lo dejas vacío, se saca del reel"></textarea></label>
+    </details>
+    <div class="row end">
+      <button value="cancel" formnovalidate>Cancelar</button>
+      <button class="primary" value="ok">Empezar / poner en cola</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgIdeas" style="width:min(1100px,96vw)">
+  <div class="dlg-head"><h2>🧠 Ideas como esta</h2><button onclick="this.closest('dialog').close()">Cerrar</button></div>
+  <div id="ideasBody"></div>
+</dialog>
+
+<dialog id="dlgOffice">
+  <div class="dlg-head"><h2 id="oTitle"></h2><button onclick="this.closest('dialog').close()">Cerrar</button></div>
+  <pre id="oLog" class="log big"></pre>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

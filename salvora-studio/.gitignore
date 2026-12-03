@@ -1,0 +1,12 @@
+node_modules/
+memory/
+chrome-profile*/
+downloads/
+uploads/
+tools/mcp-*.json
+tools/pw-output/
+Videos completos/
+jobs/*
+!jobs/.gitkeep
+cache/
+*.log

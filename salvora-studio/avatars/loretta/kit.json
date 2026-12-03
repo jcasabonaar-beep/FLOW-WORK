@@ -1,8 +1,10 @@
 {
   "id": "loretta",
   "displayName": "Loretta Hayes",
-  "flowCharacter": "PENDIENTE: no está creada como Personaje en Flow; hoy se usan la ficha gris y la cocina subidas (loretta_ficha_gris_4k / loretta_cocina_vacia_4k; comprobar el nombre exacto en Flow)",
-  "flowRefs": ["loretta_ficha_gris_4k.jpg", "loretta_cocina_vacia_4k.jpg"],
+  "flowRefs": [
+    "loretta_ficha_gris_4k.jpg",
+    "loretta_cocina_vacia_4k.jpg"
+  ],
   "flowProjectUrl": "https://labs.google/fx/tools/flow/project/3de8f6be-aa48-4011-9c7e-099855247a1f",
   "flowAccountIndex": 1,
   "flowGoogleAccount": "casabonajaime@gmail.com",
@@ -25,7 +27,11 @@
     "origin": "Instant Voice Clone (3/12/2026) from the 8 s Grave 1 sample padded to 11 s; original Voice Design voice lives in the other account",
     "omniHint": "very deep, raspy, firm American woman's voice in her forties, calm and direct"
   },
-  "location": { "city": "SAVANNAH", "state": "GEORGIA", "bioState": "Georgia" },
+  "location": {
+    "city": "SAVANNAH",
+    "state": "GEORGIA",
+    "bioState": "Georgia"
+  },
   "accounts": {
     "instagram": "@loretta.remedies",
     "instagramName": "Loretta | Kitchen Remedies",
@@ -39,10 +45,37 @@
     "fbPostDescription": "PENDIENTE de crear en Lens"
   },
   "chromePort": 9224,
-  "publishHours": ["20:30"],
+  "publishHours": [
+    "20:30"
+  ],
   "publishTimezone": "Europe/Madrid (14:30 ET). Primeros días: 2-3 vídeos/día con 2 h mínimo entre posts",
   "dailyTarget": 2,
-  "researchAccounts": ["Devin's Daily Wisdom (FB, vende Salvora)", "susan.healthy"],
-  "montage": { "label": "syntheticperformer", "hookSpeed": 1.0, "restSpeed": 1.15, "hookTextBox": false, "numbering": false, "note": "En Loretta 2-3 iban caja de texto del hook y numeración 1/5; Jaime los quitó en Emily 1-3 (confirmar si vale para Loretta)" },
-  "videosDone": ["1-3-12-2026 (comidas en 7 días v1, sin publicar)", "2-3-12-2026 (v2, claims literales del original, FB programado 20:30)"]
+  "researchAccounts": [
+    "Devin's Daily Wisdom (FB, vende Salvora)",
+    "susan.healthy"
+  ],
+  "montage": {
+    "label": "syntheticperformer",
+    "hookSpeed": 1.0,
+    "restSpeed": 1.15,
+    "hookTextBox": false,
+    "numbering": false
+  },
+  "videosDone": [
+    "1-3-12-2026 (comidas en 7 días v1, sin publicar)",
+    "2-3-12-2026 (v2, claims literales del original, FB programado 20:30)"
+  ],
+  "flowCharacterNote": "PENDIENTE: no está creada como Personaje en Flow; hoy se usan la ficha gris y la cocina subidas (loretta_ficha_gris_4k / loretta_cocina_vacia_4k; comprobar el nombre exacto en Flow)",
+  "flowCharacter": "",
+  "startDate": "2026-12-03",
+  "publish": {
+    "hours": [
+      "08:30",
+      "14:30",
+      "17:30",
+      "19:30",
+      "21:30"
+    ],
+    "note": "Horas en la hora local de la cuenta (EE. UU.). La primera es la que ya usabas (publishHours, hora de España). La app reparte 2/día la 1.ª semana, luego 3, luego 4-5, con 2 h mínimo entre posts."
+  }
 }

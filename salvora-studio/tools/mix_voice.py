@@ -1,0 +1,64 @@
+"""Mezcla la voz de ElevenLabs (Voice Changer) con los sonidos del vídeo montado (golpes, vertidos, clinks).
+Uso: python mix_voice.py <orig.wav> <clean.wav> <eleven.wav> <salida.wav>
+  orig.wav   = audio del montaje (44.1 kHz)
+  clean.wav  = ese audio limpio (lo que se mandó a ElevenLabs)
+  eleven.wav = la voz del avatar que devolvió el Voice Changer
+Alinea la voz nueva con la original, quita la voz vieja y deja solo los efectos donde no habla.
+(Es el mismo método que scripts/mezcla_voz.py de la habilidad replica-reel-avatar.)
+"""
+import sys
+import subprocess
+
+import numpy as np
+
+
+def load(path, sr=44100):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).copy(), sr
+
+
+orig_p, clean_p, el_p, out_p = sys.argv[1:5]
+o, sr = load(orig_p)
+i, _ = load(clean_p)
+e, _ = load(el_p)
+n = len(o)
+i = np.pad(i, (0, max(0, n - len(i))))[:n]
+h = sr // 100
+
+
+def env(x):
+    m = len(x) // h
+    return np.sqrt((x[:m * h].reshape(m, h) ** 2).mean(1))
+
+
+a, b = env(i), env(e)
+L = min(len(a), len(b))
+a, b = a[:L] - a[:L].mean(), b[:L] - b[:L].mean()
+lags = range(-20, 21)
+c = [np.dot(a[max(0, -l):L - max(0, l)], b[max(0, l):L - max(0, -l)]) for l in lags]
+lag = list(lags)[int(np.argmax(c))]
+print("desfase (x10ms):", lag)
+s = lag * h
+e = e[s:] if s > 0 else np.pad(e, (-s, 0))
+e = np.pad(e, (0, max(0, n - len(e))))[:n]
+m = n // h
+
+
+def rms(x):
+    return np.sqrt((x[:m * h].reshape(m, h) ** 2).mean(1)) + 1e-6
+
+
+mask = np.clip((np.clip(rms(i) / rms(o), 0, 1) - 0.2) / 0.5, 0, 1)
+mask = np.convolve(mask, np.ones(5) / 5, "same")
+mask = np.repeat(mask, h)
+mask = np.pad(mask, (0, n - len(mask)), "edge")
+sfx = o * (1 - mask)
+g = np.sqrt((i ** 2).mean()) / (np.sqrt((e ** 2).mean()) + 1e-9)
+mix = e * g + sfx
+pk = np.abs(mix).max()
+if pk > 0.95:
+    mix = mix / pk * 0.95
+# Se escribe con ffmpeg (sin depender de soundfile)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-", "-c:a", "pcm_s16le", out_p],
+               input=np.asarray(mix, np.float32).tobytes(), check=True)
+print("OK", out_p)

@@ -1,0 +1,15 @@
+{
+  "name": "salvora-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Salvora Studio: produce los reels de los avatares de Salvora (Google Flow + ElevenLabs + ffmpeg) con trabajadores Claude",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test-editor": "node tools/test-editor.js",
+    "login": "node tools/open-chromes.js"
+  },
+  "dependencies": {
+    "@playwright/mcp": "0.0.83"
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "port": 4100,
+  "language": "en",
+  "claudeCmd": "claude",
+  "flowMode": "auto",
+  "flowUrl": "https://labs.google/fx/tools/flow",
+  "frameModel": "Nano Banana 2.1 (High)",
+  "clipModel": "Omni 1.2 Flash",
+  "clipResolution": "720p",
+  "maxFrameRetries": 1,
+  "maxConcurrentVideos": 2,
+  "dailyFlowCredits": 5000,
+  "flowCredits": {
+    "_nota": "Créditos de Flow por clip y por salida (x1). Omni 1.2 Flash 720p: 4 s = 12, 6 s = 18, 8 s = 24. Las imágenes cuestan 0.",
+    "4": 12,
+    "6": 18,
+    "8": 24
+  },
+  "clipWords": {
+    "_nota": "Duración mínima del clip según las palabras de la frase",
+    "4": 8,
+    "6": 14,
+    "8": 22
+  },
+  "avatarsDir": "avatars",
+  "captions": {
+    "font": "Montserrat ExtraBold",
+    "accentFont": "Playfair Display",
+    "size": 72,
+    "wordsPerChunk": 4,
+    "yPercent": 62,
+    "hookText": false,
+    "hookSeconds": 0,
+    "ctaBox": false,
+    "yPercentBook": 49,
+    "style": "elegant",
+    "accentColor": "#5EC8F0"
+  },
+  "location": {
+    "_nota": "Rótulo de lugar y hora en los primeros segundos (abajo a la izquierda, máquina de escribir). La ciudad sale del kit de cada avatar.",
+    "enabled": true,
+    "seconds": 3,
+    "font": "DejaVu Sans Mono",
+    "size": 50,
+    "x": 54,
+    "y": 1640
+  },
+  "languages": {
+    "en": {
+      "name": "natural, punchy spoken American English (never British: mom, ER, pharmacy, $, Fahrenheit)",
+      "audience": "American women 40+ who are stressed, \"wired but tired\" and sleep badly",
+      "speech": "Spoken in English with an American accent",
+      "cta": "Comment \"{{WORD}}\"",
+      "ctaExamples": "YES",
+      "whisper": "en"
+    }
+  },
+  "product": {
+    "name": "Salvora Rhodiola Rosea (30 capsules)",
+    "amazon": "https://www.amazon.com/dp/B0HKP17CYJ",
+    "flowName": "prod_salvora.jpg",
+    "images": [
+      "product/salvora_bottle.jpg"
+    ],
+    "look": "a white supplement bottle with a GREEN lid and a green label that reads SALVORA with a white lily",
+    "label": "Stress support & mental clarity · Natural energy · Supports immune function",
+    "imageUrl": "https://m.media-amazon.com/images/I/71A4wXeSsxL._AC_SL1500_.jpg",
+    "_imageNote": "Si falta product/salvora_bottle.jpg, la app la baja sola al arrancar desde la ficha de Amazon (B0HKP17CYJ). Puedes sustituirla por tu propia foto del bote con el mismo nombre."
+  },
+  "ctaWords": [
+    "YES"
+  ],
+  "maxClips": {
+    "venta": 16,
+    "crecimiento": 12
+  },
+  "framesPerPrompt": {
+    "hook": 2,
+    "rest": 1
+  },
+  "clipsPerPrompt": {
+    "hook": 2,
+    "rest": 1
+  },
+  "hookStyle": "This is the HOOK: the action is already happening on the very first frame and she starts speaking right away. The camera moves as if a friend were filming her by hand, gently pushing in.",
+  "research": {
+    "perAccount": 12,
+    "minRatio": 2.5,
+    "minViews": 50000,
+    "maxIdeas": 12,
+    "recentHours": 72,
+    "maxAgeDays": 5
+  },
+  "scoreModel": "base.en",
+  "models": {
+    "_nota": "Modelo y esfuerzo de cada trabajador. Los que manejan Chrome usan uno más ligero para gastar menos límite.",
+    "director": {
+      "model": "",
+      "effort": "medium"
+    },
+    "frames": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "clips": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "review": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "research": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "chat": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "analyst": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "kit": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "results": {
+      "model": "sonnet",
+      "effort": "low"
+    },
+    "autopilot": {
+      "model": "sonnet",
+      "effort": "low"
+    }
+  },
+  "layoutPass": false,
+  "outputDir": "Videos completos",
+  "results": {
+    "_nota": "Analista de resultados: lee las visitas de los reels de cada cuenta. autoEveryHours 0 = solo a mano",
+    "maxReels": 6,
+    "autoEveryHours": 24
+  },
+  "abHooks": false,
+  "edit": {
+    "_nota": "Edición: el hook va a velocidad normal y el resto a restSpeed. Acercamientos según el tipo de plano que pone el Director (hook, in, cta). Clips de 720p escalados a 1080x1920 con un poco de nitidez.",
+    "zoom": true,
+    "zoomLevel": 1.12,
+    "punch": 1.2,
+    "every": 2.4,
+    "sfx": false,
+    "sfxVolume": 0.35,
+    "speed": 1.15,
+    "hookSpeed": 1.0,
+    "style": "smooth",
+    "smoothAmount": 0.09,
+    "sharpen": "unsharp=5:5:0.55:5:5:0",
+    "shotZoom": {
+      "hook": 0.09,
+      "in": 0.06,
+      "cta": 0.05,
+      "face": 0,
+      "flat": 0
+    }
+  },
+  "voice": {
+    "_nota": "Voz del avatar con ElevenLabs por API: solo Voice Changer sobre el audio ya montado. La clave se pone en ⚙️ Ajustes (no va en este archivo).",
+    "model": "eleven_english_sts_v2",
+    "removeBackgroundNoise": true,
+    "useIsolator": false,
+    "creditsPerSecond": 17,
+    "lufs": -14
+  },
+  "target": "TARGET VIEWER: English-speaking American WOMEN 40+ (mostly 40-60) living in the UNITED STATES. Busy moms, wives and working women who are stressed all day and \"wired but tired\" at night: they feel the afternoon crash, sleep badly, wake up at 3 a.m., feel puffy and bloated (\"cortisol belly\"), run on coffee, shop at Walmart, Target and Costco, cook at home for their family and love simple kitchen habits, recipes and tricks. Pain points to touch (never as medical claims): stress, afternoon slump, low energy, poor sleep, feeling wired at night, cravings, brain fog, feeling puffy. They do NOT care about gym-bro content, young-people slang or diets with numbers.",
+  "fixedTags": {
+    "venta": [
+      "#syntheticperformer",
+      "#salvorapartner",
+      "#Ad"
+    ],
+    "crecimiento": [
+      "#syntheticperformer"
+    ]
+  },
+  "watermark": {
+    "text": "syntheticperformer",
+    "size": 22,
+    "x": 1040,
+    "y": 36,
+    "align": 9,
+    "opacity": 0.75
+  },
+  "publish": {
+    "aiLabel": true,
+    "ramp": [
+      {
+        "fromDay": 1,
+        "perDay": 2
+      },
+      {
+        "fromDay": 4,
+        "perDay": 3
+      },
+      {
+        "fromDay": 8,
+        "perDay": 4
+      },
+      {
+        "fromDay": 15,
+        "perDay": 5
+      }
+    ],
+    "minGapHours": 2
+  },
+  "viralViews": 50000
+}

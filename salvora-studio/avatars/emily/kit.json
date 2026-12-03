@@ -1,8 +1,11 @@
 {
   "id": "emily",
   "displayName": "Emily Carter",
-  "flowCharacter": "PENDIENTE: no está creada como Personaje en Flow; hoy se usan las imágenes subidas emg_ficha_gris.jpg (cara y ropa) + emg_cocina3.jpg (cocina)",
-  "flowRefs": ["emg_ficha_gris.jpg", "emg_cocina3.jpg", "emg_cara_gris.jpg"],
+  "flowRefs": [
+    "emg_ficha_gris.jpg",
+    "emg_cocina3.jpg",
+    "emg_cara_gris.jpg"
+  ],
   "flowProjectUrl": "https://labs.google/fx/tools/flow/project/3de8f6be-aa48-4011-9c7e-099855247a1f",
   "flowAccountIndex": 1,
   "flowGoogleAccount": "casabonajaime@gmail.com",
@@ -16,10 +19,12 @@
       "text": "modern American kitchen: white quartz island, flat white cabinets with black handles, stainless double-door fridge, gas range with hood, white tile backsplash, black-framed window with terracotta herb pots (basil, rosemary, mint), reclaimed wood shelf with cookbooks, jars and a pothos, speckled ceramic mug, small US flag; bright neutral white daylight from the left"
     },
     {
-      "id": "kitchen_1_master",
-      "image": "sets/kitchen_1_master.jpg",
-      "flowName": "auto-title 'Woman pouring boiling…' (vídeo 1-3-12-2026)",
-      "text": "set_emily_1: Emily behind the quartz island pouring a kettle; worked as the ONLY reference for all other images of the video"
+      "id": "set_emily_1",
+      "image": "sets/set_emily_1.jpg",
+      "flowName": "set_emily_1.jpg",
+      "text": "set_emily_1: Emily behind the quartz island pouring a kettle; worked as the ONLY reference for all other images of the video",
+      "master": true,
+      "of": "kitchen_1"
     }
   ],
   "voice": {
@@ -31,7 +36,11 @@
     "origin": "Instant Voice Clone (3/12/2026) from 35 s of the original Voice Design voice 'Emily Carter - Voz 1' (other account)",
     "omniHint": "warm, confident American woman in her forties, clear English, lively natural pace, the same voice in every clip"
   },
-  "location": { "city": "AUSTIN", "state": "TEXAS", "bioState": "Texas" },
+  "location": {
+    "city": "AUSTIN",
+    "state": "TEXAS",
+    "bioState": "Texas"
+  },
   "accounts": {
     "instagram": "@emilycarter.calm",
     "instagramName": "Emily | Cortisol Belly Help",
@@ -45,10 +54,39 @@
     "fbPostDescription": "linktw.in/kxhczv"
   },
   "chromePort": 9223,
-  "publishHours": ["18:30"],
+  "publishHours": [
+    "18:30"
+  ],
   "publishTimezone": "Europe/Madrid (12:30 ET). Primeros días: 2-3 vídeos/día con 2 h mínimo entre posts",
   "dailyTarget": 2,
-  "researchAccounts": ["susan.healthy", "emmahealthrecipes", "wellnesseverydayhealth", "Devin's Daily Wisdom (FB)"],
-  "montage": { "label": "syntheticperformer", "hookSpeed": 1.0, "restSpeed": 1.15, "hookTextBox": false, "numbering": false },
-  "videosDone": ["1-2-12-2026 (mousse de coco, crecimiento)", "1-3-12-2026 (pollo/carne/té, crecimiento)"]
+  "researchAccounts": [
+    "susan.healthy",
+    "emmahealthrecipes",
+    "wellnesseverydayhealth",
+    "Devin's Daily Wisdom (FB)"
+  ],
+  "montage": {
+    "label": "syntheticperformer",
+    "hookSpeed": 1.0,
+    "restSpeed": 1.15,
+    "hookTextBox": false,
+    "numbering": false
+  },
+  "videosDone": [
+    "1-2-12-2026 (mousse de coco, crecimiento)",
+    "1-3-12-2026 (pollo/carne/té, crecimiento)"
+  ],
+  "flowCharacterNote": "PENDIENTE: no está creada como Personaje en Flow; hoy se usan las imágenes subidas emg_ficha_gris.jpg (cara y ropa) + emg_cocina3.jpg (cocina)",
+  "flowCharacter": "",
+  "startDate": "2026-12-03",
+  "publish": {
+    "hours": [
+      "07:30",
+      "11:30",
+      "14:30",
+      "18:00",
+      "20:30"
+    ],
+    "note": "Horas en la hora local de la cuenta (EE. UU.). La primera es la que ya usabas (publishHours, hora de España). La app reparte 2/día la 1.ª semana, luego 3, luego 4-5, con 2 h mínimo entre posts."
+  }
 }
