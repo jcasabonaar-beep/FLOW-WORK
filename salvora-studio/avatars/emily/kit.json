@@ -1,0 +1,54 @@
+{
+  "id": "emily",
+  "displayName": "Emily Carter",
+  "flowCharacter": "PENDIENTE: no está creada como Personaje en Flow; hoy se usan las imágenes subidas emg_ficha_gris.jpg (cara y ropa) + emg_cocina3.jpg (cocina)",
+  "flowRefs": ["emg_ficha_gris.jpg", "emg_cocina3.jpg", "emg_cara_gris.jpg"],
+  "flowProjectUrl": "https://labs.google/fx/tools/flow/project/3de8f6be-aa48-4011-9c7e-099855247a1f",
+  "flowAccountIndex": 1,
+  "flowGoogleAccount": "casabonajaime@gmail.com",
+  "description": "African American woman who looks about 38 (47 in her bio), very short natural black hair in tight coils (no grey), thick oversized square cherry-red acetate glasses with clear lenses, warm calm friendly expression, real skin texture",
+  "outfit": "terracotta (rust) linen shirt with sleeves rolled up, small gold stud earrings, green stone bead necklace, dark straight-leg jeans, tan leather sandals",
+  "sets": [
+    {
+      "id": "kitchen_1",
+      "image": "sets/kitchen_1.jpg",
+      "flowName": "emg_cocina3.jpg",
+      "text": "modern American kitchen: white quartz island, flat white cabinets with black handles, stainless double-door fridge, gas range with hood, white tile backsplash, black-framed window with terracotta herb pots (basil, rosemary, mint), reclaimed wood shelf with cookbooks, jars and a pothos, speckled ceramic mug, small US flag; bright neutral white daylight from the left"
+    },
+    {
+      "id": "kitchen_1_master",
+      "image": "sets/kitchen_1_master.jpg",
+      "flowName": "auto-title 'Woman pouring boiling…' (vídeo 1-3-12-2026)",
+      "text": "set_emily_1: Emily behind the quartz island pouring a kettle; worked as the ONLY reference for all other images of the video"
+    }
+  ],
+  "voice": {
+    "elevenVoiceId": "7wQixHyfaUL8woCtrULd",
+    "elevenVoiceName": "Emily Carter - Voz 1",
+    "elevenAccount": "casabonajaime@gmail.com (40k credits, Jaime's Workspace)",
+    "elevenModel": "eleven_english_sts_v2",
+    "removeBackgroundNoise": true,
+    "origin": "Instant Voice Clone (3/12/2026) from 35 s of the original Voice Design voice 'Emily Carter - Voz 1' (other account)",
+    "omniHint": "warm, confident American woman in her forties, clear English, lively natural pace, the same voice in every clip"
+  },
+  "location": { "city": "AUSTIN", "state": "TEXAS", "bioState": "Texas" },
+  "accounts": {
+    "instagram": "@emilycarter.calm",
+    "instagramName": "Emily | Cortisol Belly Help",
+    "facebook": "Emily Carter (página, Digital creator)",
+    "gmail": "emilycarter.calm@gmail.com",
+    "chromeProfile": "Emily"
+  },
+  "links": {
+    "igBio": "linktw.in/wgjaso",
+    "fbBio": "linktw.in/mdsayx",
+    "fbPostDescription": "linktw.in/kxhczv"
+  },
+  "chromePort": 9223,
+  "publishHours": ["18:30"],
+  "publishTimezone": "Europe/Madrid (12:30 ET). Primeros días: 2-3 vídeos/día con 2 h mínimo entre posts",
+  "dailyTarget": 2,
+  "researchAccounts": ["susan.healthy", "emmahealthrecipes", "wellnesseverydayhealth", "Devin's Daily Wisdom (FB)"],
+  "montage": { "label": "syntheticperformer", "hookSpeed": 1.0, "restSpeed": 1.15, "hookTextBox": false, "numbering": false },
+  "videosDone": ["1-2-12-2026 (mousse de coco, crecimiento)", "1-3-12-2026 (pollo/carne/té, crecimiento)"]
+}

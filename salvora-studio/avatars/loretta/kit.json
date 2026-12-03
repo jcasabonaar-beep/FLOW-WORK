@@ -1,0 +1,48 @@
+{
+  "id": "loretta",
+  "displayName": "Loretta Hayes",
+  "flowCharacter": "PENDIENTE: no está creada como Personaje en Flow; hoy se usan la ficha gris y la cocina subidas (loretta_ficha_gris_4k / loretta_cocina_vacia_4k; comprobar el nombre exacto en Flow)",
+  "flowRefs": ["loretta_ficha_gris_4k.jpg", "loretta_cocina_vacia_4k.jpg"],
+  "flowProjectUrl": "https://labs.google/fx/tools/flow/project/3de8f6be-aa48-4011-9c7e-099855247a1f",
+  "flowAccountIndex": 1,
+  "flowGoogleAccount": "casabonajaime@gmail.com",
+  "description": "very strong, clearly muscular white American woman who looks about 36 (44 real): broad defined shoulders, full biceps and triceps, visible forearm veins, lean powerful torso but feminine; long straight brown hair in a low ponytail through the back of the cap; natural uneven brows, no makeup, few freckles of different sizes, real skin",
+  "outfit": "olive green baseball cap worn backwards, black sleeveless tank top, light grey joggers, white sneakers, small gold hoop earrings, white sport watch",
+  "sets": [
+    {
+      "id": "kitchen_navy",
+      "image": "sets/kitchen_navy.jpg",
+      "flowName": "loretta_cocina_vacia_4k.jpg",
+      "text": "white shaker upper cabinets, navy blue lower cabinets and island base, butcher-block wooden countertops and island top, white farmhouse ceramic sink with black faucet, black range hood, stainless steel fridge, window with green garden and a small US flag on the sill, green kettlebell, light wood floor; bright neutral daylight from the window"
+    }
+  ],
+  "voice": {
+    "elevenVoiceId": "iGiQHm85YsszOBw8Srel",
+    "elevenVoiceName": "Loretta Hayes - Grave 1",
+    "elevenAccount": "casabonajaime@gmail.com (40k credits)",
+    "elevenModel": "eleven_english_sts_v2",
+    "removeBackgroundNoise": true,
+    "origin": "Instant Voice Clone (3/12/2026) from the 8 s Grave 1 sample padded to 11 s; original Voice Design voice lives in the other account",
+    "omniHint": "very deep, raspy, firm American woman's voice in her forties, calm and direct"
+  },
+  "location": { "city": "SAVANNAH", "state": "GEORGIA", "bioState": "Georgia" },
+  "accounts": {
+    "instagram": "@loretta.remedies",
+    "instagramName": "Loretta | Kitchen Remedies",
+    "facebook": "Loretta Hayes (página, Digital creator)",
+    "gmail": "hayesloretta856@gmail.com",
+    "chromeProfile": "Loretta"
+  },
+  "links": {
+    "igBio": "linktw.in/koamvf (poner en la bio tras unos cuantos posts)",
+    "fbBio": "linktw.in/zrcgcq (poner tras unos cuantos posts)",
+    "fbPostDescription": "PENDIENTE de crear en Lens"
+  },
+  "chromePort": 9224,
+  "publishHours": ["20:30"],
+  "publishTimezone": "Europe/Madrid (14:30 ET). Primeros días: 2-3 vídeos/día con 2 h mínimo entre posts",
+  "dailyTarget": 2,
+  "researchAccounts": ["Devin's Daily Wisdom (FB, vende Salvora)", "susan.healthy"],
+  "montage": { "label": "syntheticperformer", "hookSpeed": 1.0, "restSpeed": 1.15, "hookTextBox": false, "numbering": false, "note": "En Loretta 2-3 iban caja de texto del hook y numeración 1/5; Jaime los quitó en Emily 1-3 (confirmar si vale para Loretta)" },
+  "videosDone": ["1-3-12-2026 (comidas en 7 días v1, sin publicar)", "2-3-12-2026 (v2, claims literales del original, FB programado 20:30)"]
+}
