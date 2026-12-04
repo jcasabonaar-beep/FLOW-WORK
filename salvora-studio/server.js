@@ -467,6 +467,18 @@ fs.mkdirSync(store.JOBS, { recursive: true });
 pipeline.resumeAll();
 results.schedule();
 autopilot.start();
-server.listen(config.port, '127.0.0.1', () => {
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') { console.log('\n  Salvora Studio ya estaba abierto: uso ese. Puedes cerrar esta ventana.\n'); process.exit(0); }
+  throw e;
+});
+server.listen(config.port, '127.0.0.1', async () => {
   console.log(`\n  Salvora Studio abierto en  http://localhost:${config.port}\n  (deja esta ventana abierta mientras trabajas)\n`);
+  // Abre solo el Chrome de cada avatar (con su sesión de Flow, Instagram y Facebook ya guardada en su perfil)
+  if (config.openChromesOnStart === false) return;
+  for (const av of avatars.list()) {
+    try {
+      const port = await require('./lib/chrome').open(av, av.flowProjectUrl || config.flowUrl);
+      console.log(`  🌐 Chrome de ${av.displayName} listo (puerto ${port})`);
+    } catch (e) { console.log(`  ⚠️ Chrome de ${av.displayName}: ${e.message}`); }
+  }
 });
