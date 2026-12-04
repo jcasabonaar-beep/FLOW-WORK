@@ -306,12 +306,15 @@ function renderPanel() {
 
   const mode = ['clips', 'editor'].includes(job.stage) ? 'clips' : 'frames';
   const review = job.stage === 'review_frames';
+  const missing = job.clips.filter((c) => c[mode === 'clips' ? 'clipStatus' : 'frameStatus'] === 'manual').length;
   p.innerHTML = `<h2 class="sec">${review ? '✋ Tu OK: guion + imágenes (una sola parada)' : mode === 'frames' ? 'Imágenes' : 'Clips'}</h2>
+    ${missing && !job.running ? `<div class="bigbar"><button class="primary" id="bRetryMissing">↻ Reintentar las ${missing} que faltan</button> <span class="muted">Si ya están hechas en Flow, solo las descarga (no gasta nada).</span></div>` : ''}
     ${review ? `<div class="row"><label>Hook (primera frase)<input id="inHook1" value="${esc((job.plan || {}).hook || '')}"></label><label>Palabra del CTA<input id="inCta1" value="${esc((job.plan || {}).ctaWord || '')}"></label></div>` : ''}
     ${notes}${script}
     ${review ? '<p class="muted">Para cada clip puedes cambiar la frase, y en la imagen: <b>Vale</b>, <b>Cambiar</b> (escribe qué), <b>Desde cero</b> o <b>Subir la mía</b>. Al aprobar se animan los clips: x1 todo, x2 solo el hook.</p>' : ''}
     ${cardsHtml(mode)}
     ${review ? `<div class="bigbar"><button class="good" id="bApproveFrames">${job.clips.some((c) => c.frameStatus === 'regen') ? '↻ Rehacer las marcadas' : '✓ OK guion + imágenes: animar'}</button></div>` : ''}`;
+  if ($('#bRetryMissing')) $('#bRetryMissing').onclick = () => api('jobs/' + job.id + '/retry-missing', {}).then(() => { panelSig = ''; refresh(); });
   if (review) {
     $('#inHook1').onchange = () => api('jobs/' + job.id + '/plan', { hook: $('#inHook1').value });
     $('#inCta1').onchange = () => api('jobs/' + job.id + '/plan', { ctaWord: $('#inCta1').value });

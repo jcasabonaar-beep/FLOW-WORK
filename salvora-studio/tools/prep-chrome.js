@@ -17,6 +17,12 @@ function prep(id) {
   prefs.download = { ...(prefs.download || {}), default_directory: downloads, prompt_for_download: false, directory_upgrade: true };
   prefs.savefile = { default_directory: downloads };
   prefs.profile = { ...(prefs.profile || {}), name: `Salvora · ${id}` };
+  // Flow descarga una imagen tras otra: sin este permiso Chrome bloquea las descargas a partir de la segunda
+  // ("Este sitio intenta descargar varios archivos") y el robot no ve el aviso
+  const cs = ((prefs.profile.content_settings ||= {}).exceptions ||= {});
+  const auto = (cs.automatic_downloads ||= {});
+  for (const site of ['https://labs.google:443,*', 'https://storage.googleapis.com:443,*']) auto[site] = { ...(auto[site] || {}), setting: 1, last_modified: '13380000000000000' };
+  prefs.profile.default_content_setting_values = { ...(prefs.profile.default_content_setting_values || {}), automatic_downloads: 1 };
   fs.writeFileSync(file, JSON.stringify(prefs));
   return downloads;
 }

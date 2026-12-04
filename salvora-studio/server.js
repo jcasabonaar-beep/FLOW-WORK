@@ -356,6 +356,20 @@ async function api(req, res, url) {
       job.plan = { ...(job.plan || {}), ...(body.hook !== undefined ? { hook: body.hook } : {}), ...(body.ctaWord ? { ctaWord: body.ctaWord.trim().toUpperCase() } : {}) };
       store.save(job);
       return send(res, 200, job.plan);
+    case 'retry-missing': {
+      // Las que se quedaron en "te toca a ti": el robot vuelve a por ellas (si ya están hechas en Flow, solo las descarga)
+      if (pipeline.active.has(job.id)) return send(res, 400, { error: 'Está trabajando: espera a que termine' });
+      const key = job.stage === 'clips' ? 'clipStatus' : 'frameStatus';
+      let n = 0;
+      for (const c of job.clips) if (c[key] === 'manual') { c[key] = 'regen'; n++; }
+      if (!n) return send(res, 400, { error: 'No falta ninguna' });
+      if (job.stage === 'review_frames' && key === 'frameStatus') job.stage = 'frames';
+      Object.assign(job, { status: 'running', error: null, paused: false });
+      store.save(job);
+      store.log(job, key === 'clipStatus' ? 'clips' : 'frames', `🔁 Vuelvo a por las ${n} que faltan (las que ya estén en Flow solo se descargan)`);
+      pipeline.drive(job.id);
+      return send(res, 200, { ok: true, n });
+    }
     case 'approve-frames': {
       // ✋ Tu OK al guion + imágenes (una sola parada)
       if (job.clips.some((c) => !c.skip && !c.frame && c.frameStatus !== 'regen')) return send(res, 400, { error: 'Faltan imágenes por generar o subir' });

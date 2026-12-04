@@ -22,7 +22,8 @@ for (const d of dirs) {
       const p = path.join(dir, f);
       let st; try { st = fs.statSync(p); } catch { continue; }
       if (st.isDirectory() && depth < 2) walk(p, depth + 1);
-      else if (st.isFile() && exts.test(f) && !/\.crdownload$/.test(f) && st.mtimeMs > since && (!best || st.mtimeMs > best.t)) best = { p, t: st.mtimeMs };
+      // Las capturas y registros del robot (page-*.png, console-*.log…) no son descargas de Flow
+      else if (st.isFile() && exts.test(f) && !/\.crdownload$/.test(f) && !/^(page|snapshot|console|element)-/i.test(f) && st.mtimeMs > since && (!best || st.mtimeMs > best.t)) best = { p, t: st.mtimeMs };
     }
   };
   walk(d, 0);
