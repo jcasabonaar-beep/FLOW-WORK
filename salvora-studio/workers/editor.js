@@ -315,6 +315,34 @@ function zoomPieces(ranges, words, still, counter) {
   }
   return { pieces: out.length ? out : ranges.map((r) => [r[0], r[1], 1]), punches };
 }
+// ✂️ Cortes con zoom en las pausas de los clips LARGOS (6-8 s): el espectador ve un cambio cada 3-4 s
+// sin generar más clips en Flow. Corta solo entre frases (coma, punto o una pausa), nunca a mitad de palabra.
+function jumpPieces(ranges, words, len) {
+  const J = E.jumpCuts || {};
+  if (J.enabled === false || !words || !words.length || len < (J.minClipSeconds || 4.5)) return null;
+  const gapMin = J.minGap || 2.6;
+  const zoom = 1 + (J.zoom || 0.1);
+  const cuts = [];
+  let last = ranges[0][0];
+  const end = ranges[ranges.length - 1][1];
+  for (let k = 1; k < words.length; k++) {
+    const prev = words[k - 1], w = words[k];
+    const pause = /[,.!?;:]$/.test(String(prev.w).trim()) || w.s - prev.e >= 0.15;
+    const at = Math.max(prev.e, w.s - 0.03);
+    if (pause && at - last >= gapMin && end - at >= 1.2 && ranges.some((r) => at > r[0] + 0.2 && at < r[1] - 0.2)) { cuts.push(at); last = at; }
+  }
+  if (!cuts.length) return null;
+  const out = [];
+  let zi = 0;
+  for (const [a, b] of ranges) {
+    const pts = [a, ...cuts.filter((x) => x > a && x < b), b];
+    for (let k = 0; k < pts.length - 1; k++) {
+      if (k > 0) zi++;
+      out.push([pts[k], pts[k + 1], zi % 2 ? zoom : 1]);
+    }
+  }
+  return out;
+}
 const zoomFilter = (z) => {
   if (z <= 1.001) return '';
   const W = Math.round(1080 * z / 2) * 2, H = Math.round(1920 * z / 2) * 2;
@@ -444,7 +472,9 @@ async function render(job, v) {
     const fit = `scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920${E.sharpen ? ',' + E.sharpen : ''},fps=30,setsar=1`;
     // Trozos que se quedan del clip (sin las palabras repetidas), cada uno con su zoom
     const R = sg.ranges;
-    const { pieces: P, punches } = smooth ? { pieces: R.map((r) => [r[0], r[1], 1]), punches: [] } : zoomPieces(R, sg.words, sg.still || !!sg.broll, counter);
+    const jump = smooth && !sg.still && !sg.broll ? jumpPieces(R, sg.words, sg.len) : null;
+    if (jump) store.log(job, 'editor', `✂️ Clip ${sg.n}: ${jump.filter((p) => p[2] > 1).length} corte(s) con zoom en las pausas (ritmo de 3-4 s)`);
+    const { pieces: P, punches } = smooth ? { pieces: jump || R.map((r) => [r[0], r[1], 1]), punches: [] } : zoomPieces(R, sg.words, sg.still || !!sg.broll, counter);
     // Posición en el video final de cada golpe de zoom
     const toTimeline = (x) => { let acc = 0; for (const [a, b] of R) { if (x >= a && x <= b) return sg.start + acc + (x - a); acc += b - a; } return null; };
     punches.forEach((x) => { const tt = toTimeline(x); if (tt != null) sfx.push([tt, 'pop']); });
@@ -599,4 +629,4 @@ async function publishKit(job) {
 }
 const titleCase = (s) => String(s || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
-module.exports = { run, buildAss, estimateWords, cleanRanges, publishKit };
+module.exports = { run, buildAss, estimateWords, cleanRanges, publishKit, jumpPieces };

@@ -37,7 +37,7 @@
 ### 4. The body of the video
 - She almost always DOES an action while she talks (pours, stirs, cuts, opens the fridge). If there is no action, she talks with a strong, striking, even annoyed tone.
 - No dead air: the voice fills ~90 % of the video and the short pauses (0.2-0.4 s) fall exactly on the cuts.
-- One cut every 3-4 s, a DIFFERENT framing each time: low angle through the glass bowl, top-down macro of the ingredient, POV from inside the fridge/oven/cupboard (great pattern break around second 12-15, where retention usually drops), medium shot, a wide shot to close.
+- A change every 3-4 s (few long clips of 6-8 s: the editor adds zoom cuts on the pauses inside them), a DIFFERENT framing on each clip: low angle through the glass bowl, top-down macro of the ingredient, POV from inside the fridge/oven/cupboard (great pattern break around second 12-15, where retention usually drops), medium shot, a wide shot to close.
 - Camera very close: face in the top third, the object filling the lower half, almost no empty space. iPhone wide-angle look, as if someone else holds the phone.
 - Recipes are presented as RECIPES (real value, exact US measures), never promising health effects: say "no eggs, no dairy, three ingredients", "thick, creamy, rich", not "won't bloat you" or "you'll sleep better".
 - Sales story structure: hook with a visible, non-medical symptom → why it happens and why what she tried failed → bridge: "the real reason is cortisol" → product + mandatory CTA. Variant: recipe with real value → twist ("the recipe helps, but if you've been like this for years, it's not enough") → root cause → product + CTA.

@@ -102,8 +102,10 @@ Cada avatar es una carpeta `avatars/<id>/` con:
 
 ### Clips (Omni 1.2 Flash, Fotogramas, 720p)
 - Plantillas C1/C2/C3 de `references/prompts.md`.
-- **Pocos clips, más largos** (cada clip extra es otra vuelta de lanzar, esperar, descargar y revisar): objetivo **5-7 clips** por vídeo de 30-40 s, con frases de **6-8 s** (≤14 y ≤22 palabras). **4 s solo** para frases realmente cortas (el hook o una frase suelta). El Director pone la duración en cada clip; el robot mueve el deslizador **Longitud** y lo comprueba.
-- Varios clips de la **misma imagen** cuando el plano no cambia.
+- **Pocos clips, más largos** (4/12/2026): 5-7 clips por vídeo de 30-40 s (hasta 8 si la referencia tiene muchos pasos; los de venta pueden pasar un poco por el CTA). Cada clip extra es otra vuelta de lanzar, esperar, descargar y revisar.
+- **Duración según las palabras**: 6 s (≤14), 8 s (≤20, nunca más: con más palabras Omni se las come). **4 s solo para el hook o una frase suelta corta.** Juntar frases seguidas del mismo plano en un clip. El Director la pone en cada clip; el robot mueve el deslizador **Longitud** y lo comprueba.
+- **Menos imágenes**: varios clips del mismo plano salen de la misma imagen (`sameFrameAs`) y se usa el set fijo del avatar salvo que la referencia pida otro sitio.
+- **Ritmo sin más clips**: en los clips largos el editor corta con zoom en las pausas entre frases, para que haya un cambio cada 3-4 s.
 - **x2 solo en el clip del hook**; el resto **x1**. Orden: primero todos los x1 agrupados por duración, después el hook en x2, y dejar el selector en x1.
 - "Starts speaking on the very first frame, says only these words", "no subtitles, no captions", "the bottle never changes".
 
