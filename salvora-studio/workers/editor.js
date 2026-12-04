@@ -366,7 +366,9 @@ const E = config.edit || {};
 // Ritmo: cuánto silencio se deja entre frases y a qué velocidad va el video (⚙️ Ajustes → Edición)
 // Cortes naturales (4/12): la palabra y la frase se terminan antes de cortar. Nunca menos de 0,15 s a cada lado de
 // una pausa ni de 0,3 s al final de la frase (el final de las palabras se apaga despacio y se oía cortado)
-const PACE = { normal: { gap: 0.7, keep: 0.55, pad: 0.15, tail: 0.5 }, corto: { gap: 0.6, keep: 0.45, pad: 0.14, tail: 0.45 }, muycorto: { gap: 0.55, keep: 0.4, pad: 0.12, tail: 0.4 } };
+// Pausas dentro de un clip: solo se recortan si pasan de ~1,4 s y se dejan en 0,7 s. Si se quitan pausas más cortas,
+// la imagen salta (p. ej. de echar la piña a tener ya el limón en la mano) y se nota el corte (4/12)
+const PACE = { normal: { gap: 1.6, keep: 0.8, pad: 0.15, tail: 0.5 }, corto: { gap: 1.4, keep: 0.7, pad: 0.14, tail: 0.45 }, muycorto: { gap: 1.2, keep: 0.6, pad: 0.12, tail: 0.4 } };
 function pace() {
   const s = require('../lib/settings').get();
   return { ...(PACE[s.silences] || PACE.corto), speed: Number(s.speed || E.speed || 1) || 1 };
