@@ -101,7 +101,7 @@ async function run(job) {
     for (const c of job.clips.filter((x) => x.bottle && !x.skip && x.clip)) { try { secs += (await duration(path.join(dir, c.clip))) / rs; } catch {} }
     add('bottle', 'El bote de Salvora en pantalla 20+ s', secs >= 20, `≈ ${secs.toFixed(0)} s`);
   } else {
-    add('cta', 'CTA de crecimiento: "Comment YES" + seguir', /comment\s+yes/.test(T) && /follow/.test(T), '');
+    add('cta', 'CTA de crecimiento: "Comment YES" + seguir', /comment\W+(yes|yeah|yea)\b/.test(T) && /follow/.test(T), '');
   }
 
   // 3) Revisión visual (sin subtítulos: el montaje antes de los textos)
