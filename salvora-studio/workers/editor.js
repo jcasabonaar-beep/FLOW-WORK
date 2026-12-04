@@ -517,13 +517,20 @@ async function render(job, v) {
       parts.push(`[${k}:v]trim=${sg.broll.image ? 0 : sg.broll.from.toFixed(3)}:${((sg.broll.image ? 0 : sg.broll.from) + sg.broll.dur).toFixed(3)},setpts=PTS-STARTPTS+${st}/TB,${fit}${sg.broll.image ? `,zoompan=z='min(zoom+0.0012,1.08)':d=1:s=1080x1920:fps=30` : ''}[br${i}]`);
       parts.push(`[vb${i}][br${i}]overlay=enable='between(t,${st},${en})':eof_action=pass[v${i}]`);
     }
-    const afmt = (r) => `atrim=${r[0].toFixed(3)}:${r[1].toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.03,afade=t=out:st=${Math.max(0, r[1] - r[0] - 0.05).toFixed(3)}:d=0.05`;
-    if (!sg.audio) parts.push(`anullsrc=r=48000:cl=stereo,atrim=0:${sg.len.toFixed(3)}[a${i}]`);
-    else if (R.length === 1) parts.push(`[${i}:a]${afmt(R[0])}[a${i}]`);
+    // 👄 El sonido de cada trozo dura EXACTAMENTE lo mismo que su imagen (fotogramas a 30 fps): así no se acumula
+    // desfase entre labios y voz por muchos cortes que haya. Fundidos solo donde de verdad se corta la voz.
+    const vlen = (a2, b2) => Math.max(1, Math.round((b2 - a2) * 30)) / 30;
+    const isStart = (x) => R.some((r) => Math.abs(r[0] - x) < 1e-3), isEnd = (x) => R.some((r) => Math.abs(r[1] - x) < 1e-3);
+    const AP = P.map(([a2, b2]) => [a2, a2 + vlen(a2, b2), isStart(a2), isEnd(b2)]);
+    const afmt = ([a2, b2, fin, fout]) => `atrim=${a2.toFixed(4)}:${b2.toFixed(4)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,apad=whole_len=${Math.round((b2 - a2) * 48000)},atrim=end_sample=${Math.round((b2 - a2) * 48000)}` +
+      (fin ? ',afade=t=in:d=0.03' : '') + (fout ? `,afade=t=out:st=${Math.max(0, b2 - a2 - 0.05).toFixed(3)}:d=0.05` : '');
+    const total = AP.reduce((x, p2) => x + (p2[1] - p2[0]), 0);
+    if (!sg.audio) parts.push(`anullsrc=r=48000:cl=stereo,atrim=end_sample=${Math.round(total * 48000)}[a${i}]`);
+    else if (AP.length === 1) parts.push(`[${i}:a]${afmt(AP[0])}[a${i}]`);
     else {
-      parts.push(`[${i}:a]asplit=${R.length}${R.map((_, k) => `[as${i}_${k}]`).join('')}`);
-      R.forEach((r, k) => parts.push(`[as${i}_${k}]${afmt(r)}[ap${i}_${k}]`));
-      parts.push(`${R.map((_, k) => `[ap${i}_${k}]`).join('')}concat=n=${R.length}:v=0:a=1[a${i}]`);
+      parts.push(`[${i}:a]asplit=${AP.length}${AP.map((_, k) => `[as${i}_${k}]`).join('')}`);
+      AP.forEach((r, k) => parts.push(`[as${i}_${k}]${afmt(r)}[ap${i}_${k}]`));
+      parts.push(`${AP.map((_, k) => `[ap${i}_${k}]`).join('')}concat=n=${AP.length}:v=0:a=1[a${i}]`);
     }
   });
   const joined = segments.map((_, i) => `[v${i}][a${i}]`).join('');
