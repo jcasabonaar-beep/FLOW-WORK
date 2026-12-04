@@ -92,9 +92,9 @@
   },
   "scoreModel": "base.en",
   "models": {
-    "_nota": "Modelo y esfuerzo de cada trabajador. Los que manejan Chrome usan uno más ligero para gastar menos límite.",
+    "_nota": "Modelo y esfuerzo de cada trabajador (regla de la agencia): Opus medio solo para lo difícil (el guion), Sonnet medio para investigar y analizar, Sonnet bajo para lo mecánico (manejar Chrome, revisar). Nunca Fable ni esfuerzo xhigh/max aquí.",
     "director": {
-      "model": "",
+      "model": "opus",
       "effort": "medium"
     },
     "frames": {
@@ -111,7 +111,7 @@
     },
     "research": {
       "model": "sonnet",
-      "effort": "low"
+      "effort": "medium"
     },
     "chat": {
       "model": "sonnet",
@@ -119,7 +119,7 @@
     },
     "analyst": {
       "model": "sonnet",
-      "effort": "low"
+      "effort": "medium"
     },
     "kit": {
       "model": "sonnet",
