@@ -17,7 +17,10 @@ const { isLimit, EVERY } = require('./limit');
 const STAGES = ['capture', 'director', 'frames', 'review_frames', 'clips', 'editor', 'voice', 'review', 'review_final', 'done'];
 const STAGE_WORKER = { capture: 'capture', director: 'director', frames: 'frames', clips: 'clips', editor: 'editor', voice: 'voice', review: 'review' };
 const active = new Set();
-const chromeKey = (job) => 'chrome:' + ((avatars.get(job) || {}).id || 'default');
+// Flow de uno en uno (por defecto): solo un avatar trabaja en Google Flow a la vez; el otro espera su turno.
+// Lo demás (guion, montaje, voz, revisión) sigue en paralelo. Se cambia en ⚙️ Ajustes → "Flow de uno en uno".
+const flowOneAtATime = () => require('./settings').get().flowOneAtATime !== false;
+const chromeKey = (job) => (flowOneAtATime() ? 'flow:global' : 'chrome:' + ((avatars.get(job) || {}).id || 'default'));
 
 // Guarda el video terminado en Vídeos terminados/<Avatar>/Vídeos/N-D-M-YYYY.mp4 (+ portada y texto) y en Drive
 function finalize(job) {
@@ -98,8 +101,9 @@ async function step(job) {
       }
     }
     const key = chromeKey(job);
-    if (lock.isBusy(key)) store.setWorker(job, worker, { state: 'idle', action: '⏳ En cola: el Chrome de este avatar está ocupado con otro vídeo' });
+    if (lock.isBusy(key)) store.setWorker(job, worker, { state: 'idle', action: flowOneAtATime() ? '⏳ En cola: otro vídeo está usando Google Flow (de uno en uno)' : '⏳ En cola: el Chrome de este avatar está ocupado con otro vídeo' });
     await lock.acquire(key);
+    job._flowKey = key;
   }
   store.setWorker(job, worker, { state: 'working', startedAt: Date.now(), action: 'Empezando…' });
   const t0 = Date.now();
@@ -113,7 +117,7 @@ async function step(job) {
     if (stage === 'voice') r = await voice.run(job);
     if (stage === 'review') r = await review.run(job);
   } finally {
-    if (usesChrome) lock.release(chromeKey(job));
+    if (usesChrome) { lock.release(job._flowKey || chromeKey(job)); delete job._flowKey; }
   }
   job.timings[stage] = (job.timings[stage] || 0) + (Date.now() - t0);
   if (r === 'wait' && job.auto && (stage === 'frames' || stage === 'clips') && fillGaps(job, stage === 'frames' ? 'frame' : 'clip')) r = 'ok';

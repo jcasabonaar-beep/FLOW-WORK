@@ -146,6 +146,7 @@ async function api(req, res, url) {
       if (b.dailyFlowCredits !== undefined) patch.dailyFlowCredits = Math.max(100, Math.min(20000, Number(b.dailyFlowCredits) || 5000));
       if (b.outputRoot !== undefined) patch.outputRoot = String(b.outputRoot).trim() || undefined;
       if (b.useIsolator !== undefined) patch.useIsolator = !!b.useIsolator;
+      if (b.flowOneAtATime !== undefined) patch.flowOneAtATime = !!b.flowOneAtATime;
       if (b.ntfyTopic !== undefined) patch.ntfyTopic = String(b.ntfyTopic).trim().replace(/[^\w-]/g, '');
       if (b.publishReminders !== undefined) patch.publishReminders = !!b.publishReminders;
       settings.save(patch);

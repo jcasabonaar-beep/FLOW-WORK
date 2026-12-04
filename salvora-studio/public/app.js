@@ -713,9 +713,11 @@ async function renderLimits() {
       <label>🎬 Vídeos a la vez (todos los avatares)<select id="inMax">${[1, 2, 3, 4].map((n) => `<option ${n === Number(s.maxConcurrentVideos) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>⚡ Créditos de Flow al día (máximo)<input id="inFlowMax" type="number" min="100" step="100" value="${esc(s.dailyFlowCredits)}"></label>
       <button class="primary" id="btnLimits" style="flex:none">Guardar</button></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inFlowOne" style="width:auto" ${s.flowOneAtATime !== false ? 'checked' : ''}> 🎬 Google Flow de uno en uno (solo un avatar en Flow a la vez; guion, montaje y voz siguen en paralelo)</label>
     <div class="row" style="align-items:end"><label>📁 Carpeta de Vídeos terminados (vacío = Escritorio\\Salvora\\Vídeos terminados)<input id="inOut" value="${esc(s.outputRoot || '')}" placeholder="${esc(s.outputRootEffective)}"></label></div>
     <div class="muted" style="font-size:12px">Ahora se guardan en <b>${esc(s.outputRootEffective)}</b>\\&lt;Avatar&gt;\\Vídeos\\N-D-M-AAAA.mp4. Cada avatar trabaja en su propio Chrome; dos vídeos del mismo avatar van en cola.</div>`;
-  $('#btnLimits').onclick = async () => { await api('settings', { maxConcurrentVideos: $('#inMax').value, dailyFlowCredits: $('#inFlowMax').value, outputRoot: $('#inOut').value }); await loadConfig(); renderLimits(); };
+  $('#btnLimits').onclick = async () => { await api('settings', { maxConcurrentVideos: $('#inMax').value, dailyFlowCredits: $('#inFlowMax').value, outputRoot: $('#inOut').value, flowOneAtATime: $('#inFlowOne').checked }); document.activeElement && document.activeElement.blur(); await loadConfig(); renderLimits(); };
+  $('#inFlowOne').onchange = () => api('settings', { flowOneAtATime: $('#inFlowOne').checked });
 }
 async function renderAvatars() {
   if (typing($('#avatarsBox'))) return;
