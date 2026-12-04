@@ -74,6 +74,7 @@ async function run(job) {
   await ffmpeg(['-i', src, '-vn', '-ac', '1', '-ar', '44100', orig]);
   const secs = await duration(orig);
   let isoCost = 0;
+  const usedIso = !!(settings.get().useIsolator ?? V.useIsolator);
   const isoFile = path.join(vdir, 'iso.mp3');
   const isoFresh = fs.existsSync(isoFile) && fs.statSync(isoFile).mtimeMs > fs.statSync(src).mtimeMs && fs.statSync(isoFile).size > 1000;
   if ((settings.get().useIsolator ?? V.useIsolator) && isoFresh) {
@@ -111,7 +112,7 @@ async function run(job) {
 
   // 4-5) Mezcla con los sonidos y volumen
   store.setWorker(job, 'voice', { action: '🎚️ Mezclando la voz nueva con los sonidos del vídeo…' });
-  await exec('python', [path.join(store.ROOT, 'tools', 'mix_voice.py'), orig, clean, el, mix]);
+  await exec('python', [path.join(store.ROOT, 'tools', 'mix_voice.py'), orig, clean, el, mix, ...(usedIso ? ['--iso'] : [])]);
   await loudnorm(mix, norm, V.lufs || -14);
 
   // 6) Vídeo con la voz nueva

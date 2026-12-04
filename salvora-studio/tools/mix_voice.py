@@ -1,5 +1,7 @@
 """Mezcla la voz de ElevenLabs (Voice Changer) con los sonidos del vídeo montado (golpes, vertidos, clinks).
-Uso: python mix_voice.py <orig.wav> <clean.wav> <eleven.wav> <salida.wav>
+Uso: python mix_voice.py <orig.wav> <clean.wav> <eleven.wav> <salida.wav> [--iso]
+  --iso      = clean.wav es la voz aislada por el Voice Isolator: entonces se separan los sonidos de
+               cocina (burbujas, golpes) del audio original y suenan SIEMPRE, también debajo de la voz
   orig.wav   = audio del montaje (44.1 kHz)
   clean.wav  = ese audio limpio (lo que se mandó a ElevenLabs)
   eleven.wav = la voz del avatar que devolvió el Voice Changer
@@ -18,6 +20,7 @@ def load(path, sr=44100):
 
 
 orig_p, clean_p, el_p, out_p = sys.argv[1:5]
+ISO = "--iso" in sys.argv[5:]
 o, sr = load(orig_p)
 i, _ = load(clean_p)
 e, _ = load(el_p)
@@ -65,6 +68,38 @@ mask = np.convolve(mask, np.ones(5) / 5, "same")
 mask = np.repeat(mask, h)
 mask = np.pad(mask, (0, n - len(mask)), "edge")
 sfx = o * (1 - mask)
+
+
+def stft(x, n=2048, hop=512):
+    w = np.hanning(n).astype(np.float32)
+    x = np.pad(x, (n, n + n))
+    frames = np.lib.stride_tricks.sliding_window_view(x, n)[::hop] * w
+    return np.fft.rfft(frames, axis=1), w
+
+
+def istft(X, w, length, n=2048, hop=512):
+    frames = np.fft.irfft(X, n=n, axis=1) * w
+    out = np.zeros(hop * (len(frames) - 1) + n, np.float32)
+    norm = np.zeros_like(out)
+    for k, f in enumerate(frames):
+        out[k * hop:k * hop + n] += f
+        norm[k * hop:k * hop + n] += w ** 2
+    out = out / np.maximum(norm, 1e-6)
+    return out[n:n + length]
+
+
+if ISO:
+    # Sonidos de cocina = audio original menos la voz aislada (máscara de Wiener, con margen para no dejar voz)
+    O, w = stft(o)
+    V, _ = stft(i)
+    po, pv = np.abs(O) ** 2, np.abs(V) ** 2
+    M = np.clip((po - 2.0 * pv) / (po + 1e-9), 0, 1) ** 1.5
+    # suavizado en tiempo para que no "parpadee"
+    M = (np.roll(M, 1, 0) + M + np.roll(M, -1, 0)) / 3
+    amb = istft(O * M, w, n)
+    # debajo de la voz, el fondo un poco más bajo (como en un vídeo real) y continuo
+    duck = 0.75 * mask + (1 - mask)
+    sfx = amb * duck
 g = np.sqrt((i ** 2).mean()) / (np.sqrt((e ** 2).mean()) + 1e-9)
 mix = e * g + sfx
 pk = np.abs(mix).max()
