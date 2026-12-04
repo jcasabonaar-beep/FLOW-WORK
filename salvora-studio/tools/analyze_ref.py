@@ -35,8 +35,11 @@ def stats(a):
 
 from faster_whisper import WhisperModel  # noqa: E402
 
+
+from ffaudio import load16k
+
 model = WhisperModel("base", device="cpu", compute_type="int8")
-segs, info = model.transcribe(video, language=lang, word_timestamps=True, vad_filter=True)
+segs, info = model.transcribe(load16k(video), language=lang, word_timestamps=True, vad_filter=True)
 segs = list(segs)
 
 lines = []

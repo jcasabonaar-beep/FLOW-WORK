@@ -93,12 +93,18 @@ if ISO:
     O, w = stft(o)
     V, _ = stft(i)
     po, pv = np.abs(O) ** 2, np.abs(V) ** 2
-    M = np.clip((po - 2.0 * pv) / (po + 1e-9), 0, 1) ** 1.5
-    # suavizado en tiempo para que no "parpadee"
-    M = (np.roll(M, 1, 0) + M + np.roll(M, -1, 0)) / 3
+    # Las potencias se suavizan ANTES de la máscara (tiempo ±3 tramas, frecuencia ±3 bandas): una máscara
+    # que salta de banda en banda suena "metálica" (ruido musical). Así el fondo queda suave y natural.
+    def smooth(P, kt=7, kf=7):
+        P = np.apply_along_axis(lambda r: np.convolve(r, np.ones(kf) / kf, "same"), 1, P)
+        return np.apply_along_axis(lambda c: np.convolve(c, np.ones(kt) / kt, "same"), 0, P)
+    spo, spv = smooth(po), smooth(pv)
+    M = np.clip((spo - 1.6 * spv) / (spo + 1e-9), 0, 1)
     amb = istft(O * M, w, n)
-    # debajo de la voz, el fondo un poco más bajo (como en un vídeo real) y continuo
-    duck = 0.75 * mask + (1 - mask)
+    # Solo graves y medios del fondo (burbujas, golpes): los agudos que quedan son los que suenan a lata
+    amb = np.convolve(amb, np.ones(3) / 3, "same")
+    # debajo de la voz, el fondo más bajo (como en un vídeo real) y continuo
+    duck = 0.85 * mask + (1 - mask)
     sfx = amb * duck
 g = np.sqrt((i ** 2).mean()) / (np.sqrt((e ** 2).mean()) + 1e-9)
 mix = e * g + sfx

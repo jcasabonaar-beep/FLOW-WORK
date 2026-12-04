@@ -47,6 +47,7 @@ def norm(s):
 
 try:
     from faster_whisper import WhisperModel
+    from ffaudio import load16k
     model = WhisperModel(os.environ.get("SCORE_MODEL") or ("base.en" if lang == "en" else "base"), device="cpu", compute_type="int8")
 except Exception:
     model = None
@@ -59,7 +60,7 @@ for c in cands:
         x = audio(c)
         r["voice"] = voice(x)
         if model:
-            segs, _ = model.transcribe(c, language=lang, vad_filter=True, word_timestamps=True, condition_on_previous_text=False, initial_prompt=VERBATIM.get(lang, VERBATIM["en"]))
+            segs, _ = model.transcribe(load16k(c), language=lang, vad_filter=True, word_timestamps=True, condition_on_previous_text=False, initial_prompt=VERBATIM.get(lang, VERBATIM["en"]))
             segs = list(segs)
             heard = " ".join(s.text for s in segs)
             r["words"] = [{"w": w.word.strip(), "s": round(w.start, 3), "e": round(w.end, 3)} for s in segs for w in (s.words or [])]
