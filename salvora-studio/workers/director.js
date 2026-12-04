@@ -12,7 +12,10 @@ const P = (f) => fs.readFileSync(path.join(store.ROOT, 'prompts', f), 'utf8');
 function fill(text, vars) {
   // PLAYBOOK de ESA cuenta (cada avatar aprende solo de sus virales) si se pasa AVATAR_ID
   const pb = vars && vars.AVATAR_ID ? require('../lib/playbook').read(vars.AVATAR_ID) : '';
-  const all = { TARGET: config.target || '', SEASON: require('../lib/calendar').upcoming(), PLAYBOOK: pb || '(still learning: no data yet for this account)', ...vars };
+  // Público + playbook del productor (cómo llegar al espectador): va en TODOS los prompts que usan {{TARGET}}
+  let viewer = '';
+  try { viewer = fs.readFileSync(path.join(store.ROOT, 'prompts', 'viewer_playbook_en.md'), 'utf8'); } catch {}
+  const all = { TARGET: [config.target || '', viewer].filter(Boolean).join('\n\n'), SEASON: require('../lib/calendar').upcoming(), PLAYBOOK: pb || '(still learning: no data yet for this account)', ...vars };
   return text.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in all ? all[k] : m));
 }
 
