@@ -29,6 +29,20 @@ async function check() {
     const live = await chrome.alive(avatars.chromePort(av));
     return { name: `Chrome de ${av.displayName} (puerto ${avatars.chromePort(av)})`, ok: live, info: live ? 'abierto y conectado' : 'cerrado (se abre solo cuando hace falta)', soft: true };
   }));
+  // Extensiones instaladas en el Chrome de cada avatar (Flow avisa de que las que modifican la página dan problemas)
+  const exts = avatars.list().map((av) => {
+    const dir = require('path').join(avatars.chromeProfile(av), 'Default', 'Extensions');
+    let list = [];
+    try { list = fs.readdirSync(dir).filter((x) => x !== 'Temp'); } catch {}
+    const names = list.map((id) => {
+      try {
+        const v = fs.readdirSync(require('path').join(dir, id))[0];
+        const m = JSON.parse(fs.readFileSync(require('path').join(dir, id, v, 'manifest.json'), 'utf8'));
+        return /^__MSG_/.test(m.name || '') ? id : m.name;
+      } catch { return id; }
+    });
+    return { name: `Extensiones en el Chrome de ${av.displayName}`, ok: !names.length, info: names.length ? names.join(', ') : 'ninguna', fix: 'Abre el Chrome de ese avatar → chrome://extensions y quita las que no hagan falta (Flow avisa de que las extensiones que modifican la página causan problemas).' };
+  });
   const drive = s.driveFolder ? fs.existsSync(s.driveFolder) : null;
   const out = require('./output').root();
   return [
@@ -40,6 +54,7 @@ async function check() {
     { name: 'yt-dlp (descargar reels)', ok: !!ytdlp, info: ytdlp, fix: 'Ejecuta instalar.bat otra vez.' },
     { name: 'ElevenLabs (voz de los avatares)', ...el },
     ...chromes,
+    ...exts,
     { name: 'Carpeta de vídeos terminados', ok: true, info: out },
     { name: 'Google Drive', ok: drive === true, info: drive === null ? 'sin configurar' : drive ? s.driveFolder : `no encuentro ${s.driveFolder}`, fix: drive === null ? 'Configúralo en ⚙️ Ajustes → ☁️ Google Drive.' : 'Abre Google Drive para ordenador.', soft: drive === null },
     { name: 'Avisos al móvil', ok: !!s.ntfyTopic, info: s.ntfyTopic ? 'activados' : 'desactivados', fix: 'Configúralos en ⚙️ Ajustes → 📱 Avisos.', soft: true },
