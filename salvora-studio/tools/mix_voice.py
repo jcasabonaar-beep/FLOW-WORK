@@ -100,11 +100,14 @@ if ISO:
         return np.apply_along_axis(lambda c: np.convolve(c, np.ones(kt) / kt, "same"), 0, P)
     spo, spv = smooth(po), smooth(pv)
     M = np.clip((spo - 1.6 * spv) / (spo + 1e-9), 0, 1)
+    # Fuera los agudos del fondo (> 5 kHz, con caída suave): ahí es donde quedan los restos que suenan a lata
+    f = np.fft.rfftfreq(2048, 1 / sr)
+    M = M * np.clip((7000 - f) / 2000, 0, 1)[None, :]
     amb = istft(O * M, w, n)
     # Solo graves y medios del fondo (burbujas, golpes): los agudos que quedan son los que suenan a lata
     amb = np.convolve(amb, np.ones(3) / 3, "same")
     # debajo de la voz, el fondo más bajo (como en un vídeo real) y continuo
-    duck = 0.85 * mask + (1 - mask)
+    duck = 0.7 * mask + (1 - mask)
     sfx = amb * duck
 g = np.sqrt((i ** 2).mean()) / (np.sqrt((e ** 2).mean()) + 1e-9)
 mix = e * g + sfx

@@ -94,9 +94,14 @@ async function run(job) {
   }
 
   // 3) Voice Changer (Speech to Speech)
+  // Al Voice Changer va SIEMPRE el audio original con una limpieza suave, nunca la voz del Isolator:
+  // la voz aislada trae artefactos y el cambio de voz los vuelve metálicos. El Isolator solo sirve
+  // para separar los sonidos de cocina en la mezcla.
+  const stsIn = path.join(vdir, 'sts_in.wav');
+  await ffmpeg(['-i', orig, '-af', 'highpass=f=80,lowpass=f=12000,afftdn=nf=-25', '-ac', '1', '-ar', '44100', stsIn]);
   store.setWorker(job, 'voice', { action: `🗣️ Cambiando la voz a ${name} (${secs.toFixed(0)} s)…` });
   const fd = new FormData();
-  fd.append('audio', fileBlob(clean, 'audio/wav'), 'clean.wav');
+  fd.append('audio', fileBlob(stsIn, 'audio/wav'), 'clean.wav');
   fd.append('model_id', V.model || 'eleven_english_sts_v2');
   fd.append('remove_background_noise', String(V.removeBackgroundNoise !== false && (av.voice.removeBackgroundNoise !== false)));
   fd.append('voice_settings', JSON.stringify({ stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true }));
