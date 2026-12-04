@@ -5,9 +5,9 @@ const store = require('./store');
 const capture = require('../workers/capture');
 const director = require('../workers/director');
 const flow = require('../workers/flow');
-const editor = require('../workers/editor');
-const voice = require('../workers/voice');
-const review = require('../workers/review');
+// Editor, voz y revisión se cargan de nuevo en cada paso: los arreglos en esos archivos
+// se aplican sin tener que cerrar y abrir la app
+const fresh = (p) => { try { delete require.cache[require.resolve(p)]; } catch {} return require(p); };
 const avatars = require('./avatars');
 const lock = require('./lock');
 const notify = require('./notify');
@@ -113,9 +113,9 @@ async function step(job) {
     if (stage === 'director') { await director.run(job); await capture.extractRefs(job); if (require('../config.json').layoutPass) await director.layout(job); }
     if (stage === 'frames') r = await flow.runFrames(job);
     if (stage === 'clips') r = await flow.runClips(job);
-    if (stage === 'editor') await editor.run(job);
-    if (stage === 'voice') r = await voice.run(job);
-    if (stage === 'review') r = await review.run(job);
+    if (stage === 'editor') await fresh('../workers/editor').run(job);
+    if (stage === 'voice') r = await fresh('../workers/voice').run(job);
+    if (stage === 'review') r = await fresh('../workers/review').run(job);
   } finally {
     if (usesChrome) {
       lock.release(job._flowKey || chromeKey(job)); delete job._flowKey;

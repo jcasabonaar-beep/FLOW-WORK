@@ -101,13 +101,15 @@ async function run(job) {
   // la voz aislada trae artefactos y el cambio de voz los vuelve metálicos. El Isolator solo sirve
   // para separar los sonidos de cocina en la mezcla.
   const stsIn = path.join(vdir, 'sts_in.wav');
-  await ffmpeg(['-i', orig, '-af', 'highpass=f=80,lowpass=f=12000,afftdn=nf=-25', '-ac', '1', '-ar', '44100', stsIn]);
+  // Sin quitar ruido aquí (ElevenLabs ya lo quita con remove_background_noise): el filtro de ruido se comía las "s" ("yes" → "yeff")
+  await ffmpeg(['-i', orig, '-af', 'highpass=f=60', '-ac', '1', '-ar', '44100', stsIn]);
   store.setWorker(job, 'voice', { action: `🗣️ Cambiando la voz a ${name} (${secs.toFixed(0)} s)…` });
   const fd = new FormData();
   fd.append('audio', fileBlob(stsIn, 'audio/wav'), 'clean.wav');
   fd.append('model_id', V.model || 'eleven_english_sts_v2');
   fd.append('remove_background_noise', String(V.removeBackgroundNoise !== false && (av.voice.removeBackgroundNoise !== false)));
-  fd.append('voice_settings', JSON.stringify({ stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true }));
+  // Estabilidad 0,7 (antes 0,5): menos "gallos" (saltos bruscos de tono) en la voz convertida
+  fd.append('voice_settings', JSON.stringify({ stability: V.stability ?? 0.7, similarity_boost: V.similarity ?? 0.8, style: 0, use_speaker_boost: true }));
   // pcm_44100 solo existe en el plan Pro de ElevenLabs: se pide el mejor mp3 que permita el plan
   let r;
   for (const fmt of [V.outputFormat || 'mp3_44100_192', 'mp3_44100_128']) {
