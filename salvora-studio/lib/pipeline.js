@@ -131,7 +131,8 @@ async function step(job) {
     }
   }
   job.timings[stage] = (job.timings[stage] || 0) + (Date.now() - t0);
-  if (r === 'wait' && job.auto && (stage === 'frames' || stage === 'clips') && fillGaps(job, stage === 'frames' ? 'frame' : 'clip')) r = 'ok';
+  // Solo si el robot SÍ podía hacer esa fase y falló: si la fase está en modo "a mano" (lo hace Claude o tú en Flow), se espera
+  if (r === 'wait' && job.auto && (stage === 'frames' || stage === 'clips') && require('../workers/flow').robotAllowed(stage) && fillGaps(job, stage === 'frames' ? 'frame' : 'clip')) r = 'ok';
   if (r === 'wait') { job.status = 'waiting_you'; store.save(job); notify.send(`✋ Te necesito: ${job.title}`, 'Algo no salió solo y necesita que lo mires en Salvora Studio', { tags: 'raised_hand' }); return 'stop'; }
   store.setWorker(job, worker, { state: 'done', action: r === 'warn' ? job.workers[worker].action : '', endedAt: Date.now() });
   job.stage = STAGES[STAGES.indexOf(stage) + 1];
