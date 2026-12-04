@@ -119,6 +119,9 @@ function hookText(hook) {
   return esc(hook).replace(/\*([^*]+)\*/g, `{\\fn${C.accentFont}\\i1\\fs${Math.round(C.size * 1.45)}}$1{\\fn${C.font}\\i0\\fs${Math.round(C.size * 1.05)}}`);
 }
 
+// Subtítulos en minúscula (estilo "that's what they *pumped* into it.") salvo que se desactive en config.captions.lowercase
+const low = (t) => (C.lowercase === false ? t : t.toLowerCase());
+
 function buildAss(job, words, total, segs) {
   const bold = capStyle() === 'bold';
   const y = Math.round(1920 * C.yPercent / 100);
@@ -187,7 +190,7 @@ function buildAss(job, words, total, segs) {
       const txt = chunk.map((x, j) => {
         const hide = j > k ? '{\\alpha&HFF&}' : '{\\alpha&H00&}';
         const word = bold ? (j === acc ? `{\\c${assColor(C.accentColor)}}${esc(x.w).toUpperCase()}{\\c&H00FFFFFF&}` : esc(x.w).toUpperCase())
-          : j === acc ? `{\\fn${C.accentFont}\\i1\\fs${Math.round(C.size * 1.5)}}${esc(x.w)}{\\fn${C.font}\\i0\\fs${C.size}}` : esc(x.w);
+          : j === acc ? `{\\fn${C.accentFont}\\i1\\fs${Math.round(C.size * 1.5)}}${low(esc(x.w))}{\\fn${C.font}\\i0\\fs${C.size}}` : low(esc(x.w));
         return (j === brk ? '\\N' : j ? ' ' : '') + hide + word;
       }).join('');
       const pop = k === 0 ? '\\fscx90\\fscy90\\t(0,100,\\fscx100\\fscy100)' : '';
