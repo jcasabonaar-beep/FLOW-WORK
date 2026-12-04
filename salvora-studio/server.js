@@ -203,6 +203,7 @@ async function api(req, res, url) {
     }
     return send(res, 200, settings.get().lastBackup || {});
   }
+  if (parts[1] === 'restart' && method === 'POST') { restartWhenIdle('Reinicio pedido'); return send(res, 200, { ok: true, busy: pipeline.active.size }); }
   if (parts[1] === 'health') return send(res, 200, await require('./lib/health').check());
   if (parts[1] === 'autopilot') {
     if (method === 'POST') {
@@ -499,6 +500,42 @@ fs.mkdirSync(store.JOBS, { recursive: true });
 pipeline.resumeAll();
 results.schedule();
 autopilot.start();
+// 🔄 Reinicio solo: cuando Claude actualiza la app (o lo pide con /api/restart), se reinicia en cuanto no hay
+// ningún vídeo a medias. abrir.bat la vuelve a arrancar en la misma ventana (código 75); los vídeos se reanudan solos.
+const RESTART_CODE = 75;
+let restartWanted = null;
+function restartWhenIdle(why) {
+  if (restartWanted) return;
+  restartWanted = why;
+  console.log(`  🔄 ${why}: me reinicio en cuanto no haya nada a medias…`);
+  const tick = () => {
+    if (pipeline.active.size) return setTimeout(tick, 5000);
+    console.log('  🔄 Reiniciando Salvora Studio…');
+    server.close();
+    setTimeout(() => {
+      if (!process.env.SALVORA_LOOP) {
+        // Arrancada con un abrir.bat antiguo (sin bucle): se abre una ventana nueva y esta se cierra
+        require('child_process').spawn('cmd', ['/c', 'start', '"Salvora Studio"', path.join(__dirname, 'abrir.bat')], { detached: true, stdio: 'ignore', env: { ...process.env, SALVORA_RESTART: '1' } }).unref();
+      }
+      process.exit(RESTART_CODE);
+    }, 400);
+  };
+  tick();
+}
+global.restartWhenIdle = restartWhenIdle;
+// Si cambia el código del servidor (lib, workers, server.js, config.json), se reinicia solo.
+// Editor, voz y revisión ya se recargan en cada paso, no hace falta reiniciar por ellos.
+(() => {
+  const HOT = new Set(['editor.js', 'voice.js', 'review.js']);
+  let timer = null;
+  const changed = (name) => {
+    if (!name || !/\.(js|json)$/.test(name) || HOT.has(path.basename(name))) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => restartWhenIdle(`He actualizado ${name}`), 4000);
+  };
+  for (const d of ['lib', 'workers']) { try { fs.watch(path.join(__dirname, d), (ev, name) => changed(name)); } catch {} }
+  for (const f of ['server.js', 'config.json']) { try { fs.watch(path.join(__dirname, f), () => changed(f)); } catch {} }
+})();
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') { console.log('\n  Salvora Studio ya estaba abierto: uso ese. Puedes cerrar esta ventana.\n'); process.exit(0); }
   throw e;
