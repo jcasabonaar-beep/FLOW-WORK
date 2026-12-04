@@ -49,6 +49,18 @@ def rms(x):
 
 
 mask = np.clip((np.clip(rms(i) / rms(o), 0, 1) - 0.2) / 0.5, 0, 1)
+# Donde habla la voz nueva (o habla la vieja) se quita TODO el audio original: sin el Voice Isolator
+# el "clean" es casi igual al original y la máscara de arriba dejaba pasar la voz de Flow (se oían dos voces).
+def vad(x):
+    r = rms(x)
+    thr = max(0.015, 0.12 * np.percentile(r, 95))
+    v = (r > thr).astype(np.float32)
+    k = 15  # 150 ms antes y después de cada palabra
+    return np.convolve(v, np.ones(2 * k + 1), "same") > 0
+
+
+speech = vad(e) | vad(i)
+mask = np.maximum(mask, speech.astype(np.float32))
 mask = np.convolve(mask, np.ones(5) / 5, "same")
 mask = np.repeat(mask, h)
 mask = np.pad(mask, (0, n - len(mask)), "edge")
