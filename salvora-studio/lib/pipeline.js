@@ -117,7 +117,18 @@ async function step(job) {
     if (stage === 'voice') r = await voice.run(job);
     if (stage === 'review') r = await review.run(job);
   } finally {
-    if (usesChrome) { lock.release(job._flowKey || chromeKey(job)); delete job._flowKey; }
+    if (usesChrome) {
+      lock.release(job._flowKey || chromeKey(job)); delete job._flowKey;
+      // Al terminar con Flow se cierra el Chrome de ese avatar (si nadie más lo usa): solo queda abierto el que trabaja
+      const av = avatars.get(job);
+      if (av && require('./settings').get().closeChromeAfterFlow !== false && !lock.isBusy('chrome:' + av.id)) {
+        setTimeout(async () => {
+          // Nadie de este avatar (ni este mismo vídeo, que puede haber pasado ya a los clips) está usando Flow
+          const busy = [...active].some((id) => { const j = store.load(id); return j && (j.avatar || 'emily') === av.id && ['frames', 'clips'].includes(j.stage); });
+          if (!busy && !lock.isBusy('chrome:' + av.id)) await require('./chrome').close(av);
+        }, 3000);
+      }
+    }
   }
   job.timings[stage] = (job.timings[stage] || 0) + (Date.now() - t0);
   if (r === 'wait' && job.auto && (stage === 'frames' || stage === 'clips') && fillGaps(job, stage === 'frames' ? 'frame' : 'clip')) r = 'ok';

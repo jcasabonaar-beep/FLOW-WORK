@@ -50,4 +50,20 @@ async function ensure(job, worker, avatarId) {
   await open(av);
 }
 
-module.exports = { ensure, alive, open, chromePath };
+// Cierra el Chrome de un avatar (la sesión de Flow/Instagram se queda guardada en su perfil para la próxima vez)
+async function close(av) {
+  const port = avatars.chromePort(av);
+  try {
+    const v = await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json());
+    await new Promise((resolve) => {
+      const ws = new WebSocket(v.webSocketDebuggerUrl);
+      const done = () => { try { ws.close(); } catch {} resolve(); };
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+      ws.onmessage = done; ws.onerror = done; ws.onclose = done;
+      setTimeout(done, 4000);
+    });
+    return true;
+  } catch { return false; }
+}
+
+module.exports = { ensure, alive, open, close, chromePath };

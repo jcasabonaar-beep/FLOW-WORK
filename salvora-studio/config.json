@@ -219,5 +219,6 @@
     ],
     "minGapHours": 2
   },
-  "viralViews": 50000
+  "viralViews": 50000,
+  "openChromesOnStart": false
 }
