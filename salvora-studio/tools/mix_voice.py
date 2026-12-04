@@ -21,6 +21,7 @@ def load(path, sr=44100):
 
 orig_p, clean_p, el_p, out_p = sys.argv[1:5]
 ISO = "--iso" in sys.argv[5:]
+AMB = sys.argv[sys.argv.index("--amb") + 1] if "--amb" in sys.argv else None
 o, sr = load(orig_p)
 i, _ = load(clean_p)
 e, _ = load(el_p)
@@ -88,7 +89,21 @@ def istft(X, w, length, n=2048, hop=512):
     return out[n:n + length]
 
 
-if ISO:
+if AMB:
+    # Fondo de cocina real (trozos sin voz de cada clip, ver ambience.py): nada de separar, nada metálico.
+    # Donde habla: ese fondo un poco más bajo. En las pausas: el audio original del vídeo (mismo sonido, sincronizado).
+    a, _ = load(AMB)
+    a = np.pad(a, (0, max(0, n - len(a))))[:n]
+    talk = vad(e)  # solo la voz nueva: sin Isolator, el audio "limpio" lleva también las burbujas
+    sp = np.repeat(np.convolve(talk.astype(np.float32), np.ones(5) / 5, "same"), h)
+    sp = np.pad(sp, (0, n - len(sp)), "edge")
+    ro, ra = rms(o), rms(a)
+    quiet = (~talk) & (ro > 1e-4) & (ra > 1e-4)
+    k = float(np.median(ro[quiet] / ra[quiet])) if quiet.sum() > 20 else 1.5
+    k = float(np.clip(k, 0.3, 4.0))
+    print("fondo real, ganancia", round(k, 2))
+    sfx = a * k * 0.7 * sp + o * (1 - sp)
+elif ISO:
     # Sonidos de cocina = audio original menos la voz aislada (máscara de Wiener, con margen para no dejar voz)
     O, w = stft(o)
     V, _ = stft(i)

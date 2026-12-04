@@ -5,7 +5,7 @@ const path = require('path');
 const store = require('./store');
 
 const FILE = path.join(store.ROOT, 'memory', 'settings.json');
-const DEFAULTS = { maxConcurrentVideos: 2, dailyFlowCredits: 5000, useIsolator: true, mode: 'revisar' };
+const DEFAULTS = { maxConcurrentVideos: 2, dailyFlowCredits: 5000, useIsolator: false, mode: 'revisar' };
 
 function get() {
   try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch { return { ...DEFAULTS }; }

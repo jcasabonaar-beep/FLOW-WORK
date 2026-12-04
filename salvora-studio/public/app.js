@@ -699,7 +699,7 @@ async function renderEleven(withCredits) {
     ${c ? (c.error ? ` <span class="badge error">${esc(c.error)}</span>` : ` <span class="muted">· ${c.left.toLocaleString('es-ES')} créditos libres de ${c.limit.toLocaleString('es-ES')} (${esc(c.tier || '')})</span>`) : ''}
     <div class="row" style="margin-top:8px;align-items:end"><label>Clave de API de ElevenLabs (se guarda solo en este PC; nunca la pegues en el chat)<input id="inEleven" type="password" autocomplete="off" placeholder="${s.elevenKeySet ? 'Deja vacío para mantener la actual' : 'sk_…'}"></label>
       <button class="primary" id="btnEleven" style="flex:none">Guardar</button><button id="btnElevenTest" style="flex:none">Comprobar</button>${s.elevenKeySet ? '<button id="btnElevenDel" style="flex:none">Quitar</button>' : ''}</div>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inIso" style="width:auto" ${s.useIsolator ? 'checked' : ''}> Usar el Voice Isolator (recomendado: separa los sonidos de cocina para que suenen naturales debajo de la voz; ~10 créditos/s más)</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inIso" style="width:auto" ${s.useIsolator ? 'checked' : ''}> Usar el Voice Isolator (solo si falta el fondo de cocina del montaje; ~10 créditos/s más)</label>
     <div class="muted" style="font-size:12px">En ElevenLabs → Developers → API Keys, crea una clave con permiso de <b>Voice Changer</b> (y Usuario para ver los créditos). La voz se cambia sobre el audio del montaje final, conservando los sonidos.</div>`;
   $('#btnEleven').onclick = async () => {
     const v = $('#inEleven').value.trim();

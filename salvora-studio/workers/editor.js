@@ -367,7 +367,10 @@ function subtract(ranges, cuts) {
 
 // Cada montaje se guarda con un nombre nuevo: en Windows no se puede sustituir un video que la página está reproduciendo
 function cleanOld(edit, keep) {
-  for (const f of fs.readdirSync(edit)) if (/^final.*\.mp4$/.test(f) && !keep.includes(f)) { try { fs.unlinkSync(path.join(edit, f)); } catch {} }
+  for (const f of fs.readdirSync(edit)) {
+    const base = f.replace(/\.amb\.(wav|json)$/, '');
+    if (/^final.*\.mp4$/.test(base) && !keep.includes(base)) { try { fs.unlinkSync(path.join(edit, f)); } catch {} }
+  }
 }
 
 async function run(job) {
@@ -449,7 +452,9 @@ async function render(job, v) {
     // Sin zoom en los clips del libro (la portada no se corta) ni en los clips ya hechos
     // Sin zoom en los planos macro/cenitales, los primerísimos planos y los del bote (la etiqueta no se corta)
     const still = !!(c.bottle || c.shot === 'flat' || c.shot === 'face');
-    segments.push({ n: c.n, shot: c.shot || (c.n === J.clips[0].n ? 'hook' : 'in'), file, line: c.line, start: t, len, cut: [start, end], ranges, words, still, tail: pc.tail, speechStart: t + Math.max(0, s - start), speechEnd: t + len - pc.tail, audio: await hasAudio(file), broll });
+    // Trozos del clip sin voz (antes de la primera palabra y después de la última): son el fondo de cocina real
+    const ambKeep = [[0, s - 0.15], [e + 0.45, dur - 0.05]].filter(([a, b]) => b - a > 0.25);
+    segments.push({ n: c.n, ambKeep, shot: c.shot || (c.n === J.clips[0].n ? 'hook' : 'in'), file, line: c.line, start: t, len, cut: [start, end], ranges, words, still, tail: pc.tail, speechStart: t + Math.max(0, s - start), speechEnd: t + len - pc.tail, audio: await hasAudio(file), broll });
     store.log(job, 'editor', `Clip ${c.n}: voz ${s.toFixed(2)}–${e.toFixed(2)} s de ${dur.toFixed(1)} s`);
     t += len;
   }
@@ -574,6 +579,14 @@ async function render(job, v) {
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], { cwd: edit });
   } else fs.copyFileSync(path.join(edit, `pre${T}.mp4`), path.join(edit, out));
   job.hookEndFinal = H > 0.3 ? H / hs : 0;
+  // 🍳 Fondo de cocina real (de los trozos sin voz de cada clip) para la voz de ElevenLabs: sin separar nada, sin sonido metálico
+  try {
+    const split = H > 0.3 && Math.abs(hs - rs) > 0.001;
+    const spec = { sr: 44100, segments: segments.map((sg, i) => ({ file: sg.file, keep: sg.audio ? sg.ambKeep : [], len: sg.len / (split ? (i === 0 ? hs : rs) : rs) })) };
+    const specFile = path.join(edit, `${out}.amb.json`);
+    fs.writeFileSync(specFile, JSON.stringify(spec));
+    await exec('python', [path.join(store.ROOT, 'tools', 'ambience.py'), specFile, path.join(edit, `${out}.amb.wav`)]);
+  } catch (err) { store.log(job, 'editor', `⚠️ No pude preparar el fondo de cocina: ${String(err.message || err).slice(0, 160)}`); }
   store.log(job, 'editor', `✅ Video final${T ? ' (versión ' + T + ')' : ''} listo: ${(H / hs + (total - H) / rs).toFixed(1)} s (hook x${hs}, resto x${rs}) · ${counter.n} cambios de plano · ${events.length} sonidos`);
   return out;
 }

@@ -174,7 +174,7 @@
     "_nota": "Voz del avatar con ElevenLabs por API: solo Voice Changer sobre el audio ya montado. La clave se pone en ⚙️ Ajustes (no va en este archivo).",
     "model": "eleven_english_sts_v2",
     "removeBackgroundNoise": true,
-    "useIsolator": true,
+    "useIsolator": false,
     "creditsPerSecond": 17,
     "lufs": -14
   },
