@@ -91,12 +91,16 @@ pos = 0
 for i, s in enumerate(segs):
     n = int(round(s["len"] * SR))
     src = srcs[i]
+    gain = 1.0
     if src is None:
-        # Sin trozo sin voz en este clip: el del plano más cercano que tenga
-        order = sorted(range(len(segs)), key=lambda k: abs(k - i))
-        src = next((srcs[k] for k in order if srcs[k] is not None), None)
+        # Sin trozo sin voz en este clip: NUNCA el sonido de otro plano (p. ej. la batidora debajo del hook).
+        # Solo un "aire de habitación" muy suave: el trozo más tranquilo del vídeo, 14 dB más bajo.
+        cands = [x for x in srcs if x is not None]
+        if cands:
+            src = min(cands, key=lambda x: float(np.sqrt((x ** 2).mean())))
+            gain = 10 ** (-14 / 20)
     if src is not None and n > 0:
-        out[pos:pos + n] = fade(fill(src, n, i), int(0.03 * SR))
+        out[pos:pos + n] = fade(fill(src, n, i), int(0.03 * SR)) * gain
     pos += n
 
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "pcm_s16le", out_p],

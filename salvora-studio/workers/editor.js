@@ -347,7 +347,8 @@ function cleanRanges(start, end, words, prevWords, pc = PACE.corto) {
   for (let i = 0; i < ws.length - 1; i++) {
     const gap = ws[i + 1].s - ws[i].e;
     if (gap > pc.gap && !cuts.some(([a, b]) => a <= ws[i].e && b >= ws[i + 1].s)) {
-      cuts.push([ws[i].e + pc.keep / 2, ws[i + 1].s - pc.keep / 2]);
+      // Más margen después de la palabra (su final se apaga despacio) que antes de la siguiente
+      cuts.push([ws[i].e + pc.keep * 0.65, ws[i + 1].s - pc.keep * 0.35]);
       notes.push(`pausa de ${gap.toFixed(1)} s después de "${ws[i].w}": la acorto`);
     }
   }
@@ -363,7 +364,9 @@ function cleanRanges(start, end, words, prevWords, pc = PACE.corto) {
 // y un golpe de zoom en la palabra clave del clip. Devuelve los trozos y dónde pegó el zoom.
 const E = config.edit || {};
 // Ritmo: cuánto silencio se deja entre frases y a qué velocidad va el video (⚙️ Ajustes → Edición)
-const PACE = { normal: { gap: 0.45, keep: 0.22, pad: 0.12, tail: 0.22 }, corto: { gap: 0.28, keep: 0.12, pad: 0.06, tail: 0.12 }, muycorto: { gap: 0.2, keep: 0.07, pad: 0.04, tail: 0.08 } };
+// Cortes naturales (4/12): la palabra y la frase se terminan antes de cortar. Nunca menos de 0,15 s a cada lado de
+// una pausa ni de 0,3 s al final de la frase (el final de las palabras se apaga despacio y se oía cortado)
+const PACE = { normal: { gap: 0.55, keep: 0.36, pad: 0.12, tail: 0.32 }, corto: { gap: 0.5, keep: 0.3, pad: 0.1, tail: 0.3 }, muycorto: { gap: 0.45, keep: 0.26, pad: 0.08, tail: 0.26 } };
 function pace() {
   const s = require('../lib/settings').get();
   return { ...(PACE[s.silences] || PACE.corto), speed: Number(s.speed || E.speed || 1) || 1 };
@@ -512,8 +515,8 @@ async function render(job, v) {
     // Además, cualquier silencio real dentro del clip ("mi abuela dormía… gracias a") se deja en casi nada,
     // aunque la transcripción no lo marque como pausa
     try {
-      const gaps = (await silences(file, '-32dB', pc.gap)).filter((g) => g.s > start + 0.05 && g.e < end - 0.05)
-        .map((g) => [g.s + pc.keep / 2, g.e - pc.keep / 2]).filter(([a, b]) => b - a > 0.05);
+      const gaps = (await silences(file, '-38dB', pc.gap)).filter((g) => g.s > start + 0.05 && g.e < end - 0.05)
+        .map((g) => [g.s + pc.keep * 0.65, g.e - pc.keep * 0.35]).filter(([a, b]) => b - a > 0.05);
       if (gaps.length) {
         ranges = subtract(ranges, gaps);
         notes = [...notes, `${gaps.length} silencio(s) dentro de la frase: los acorto`];

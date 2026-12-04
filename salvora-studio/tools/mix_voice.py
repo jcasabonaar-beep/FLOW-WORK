@@ -101,6 +101,10 @@ if AMB:
     quiet = (~talk) & (ro > 1e-4) & (ra > 1e-4)
     k = float(np.median(ro[quiet] / ra[quiet])) if quiet.sum() > 20 else 1.5
     k = float(np.clip(k, 0.3, 4.0))
+    # Tope: el fondo nunca a menos de 24 dB por debajo de la voz (que no se oiga "ruido" debajo de lo que dice)
+    ve = float(np.sqrt((e ** 2).mean()) * (np.sqrt((i ** 2).mean()) / (np.sqrt((e ** 2).mean()) + 1e-9)))
+    ae = float(np.sqrt((a ** 2).mean()) * k * 0.7) + 1e-9
+    k *= min(1.0, (ve * 10 ** (-24 / 20)) / ae)
     print("fondo real, ganancia", round(k, 2))
     sfx = a * k * 0.7 * sp + o * (1 - sp)
 elif ISO:
