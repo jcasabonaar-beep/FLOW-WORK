@@ -13,6 +13,11 @@ STRUCTURE OF EVERY FRAME PROMPT (in this order):
 3. LIGHT AND LOOK (always, word for word): "Bright neutral white daylight, true vivid colors, no yellow or orange tint. Shot on iPhone, natural skin texture, photorealistic UGC look."
 4. ANATOMY AND FORMAT (always, word for word): "Anatomically correct: exactly two hands, five fingers each. ONE single photo, no collage, no text, no logos, no subtitles."
 
+CLOSE FRAMING (producer's rule, very important):
+- Her face is at LEAST as close to the camera as the person in the reference screenshot, never farther. If in doubt, closer. Measure the reference: if the face fills the top third and the pot the bottom half, write exactly that.
+- No empty space: no big areas of wall, ceiling, window or counter around her. The frame is filled by her face, her hands and the food/prop (phone held 30-50 cm from her face, slightly above eye level, wide-angle iPhone look). Wide shots only where the reference has one.
+- Write the numbers: "camera 35 cm from her face, her face fills the top 35% of the frame, the pot fills the bottom 50%, almost no background visible above her head".
+
 RULES THAT AVOID THE MISTAKES WE ALREADY MADE:
 - Never over-the-shoulder shots from behind another person: Flow adds a second woman. If the reference has one, use a side angle instead.
 - No dark cabinets, lamps or visible bulbs: they turn everything yellow.

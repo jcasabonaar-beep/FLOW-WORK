@@ -337,8 +337,9 @@ async function api(req, res, url) {
       if (!c) return send(res, 404, { error: 'clip' });
       for (const k of ['line', 'framePrompt', 'clipPrompt', 'feedback']) if (k in body) c[k] = body[k];
       if ('line' in body) c.clipSeconds = Math.max(c.clipSeconds || 4, require('./workers/director').secondsFor(body.line));
-      if (body.regenFrame) c.frameStatus = 'regen';
-      if (body.keepFrame) { c.frameStatus = 'done'; c.feedback = ''; }
+      if (body.regenFrame) { c.frameStatus = 'regen'; c.approved = false; }
+      // ✓ Vale: la marcas como revisada (se ve en verde); si luego la cambias, deja de estarlo
+      if (body.keepFrame) { c.frameStatus = 'done'; c.feedback = ''; c.approved = true; }
       if (body.copyFrameFrom) {
         const src = job.clips.find((x) => x.n === parseInt(body.copyFrameFrom, 10));
         if (!src || !src.frame) return send(res, 400, { error: 'Ese clip todavía no tiene imagen' });
@@ -346,7 +347,7 @@ async function api(req, res, url) {
         fs.copyFileSync(path.join(store.jobDir(job.id), src.frame), path.join(store.jobDir(job.id), dest));
         Object.assign(c, { frame: dest, frameStatus: 'done', feedback: '', frameNote: `Misma imagen que el clip ${src.n}`, v: Date.now() });
       }
-      if (body.freshFrame) Object.assign(c, { frameStatus: 'regen', feedback: '', frame: null, frameNote: 'Se rehace desde cero' });
+      if (body.freshFrame) Object.assign(c, { frameStatus: 'regen', feedback: '', frame: null, frameNote: 'Se rehace desde cero', approved: false });
       if ('regenClip' in body) c.clipStatus = body.regenClip ? 'regen' : (c.clip ? 'done' : c.clipStatus);
       if ('skip' in body) c.skip = !!body.skip;
       store.save(job);

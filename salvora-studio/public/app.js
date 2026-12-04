@@ -167,7 +167,7 @@ async function refresh() {
   document.querySelectorAll('[data-office]').forEach((b) => b.onclick = () => viewOffice(b.dataset.office));
   if ($('#dlgOffice').open && $('#dlgOffice').dataset.w) viewOffice($('#dlgOffice').dataset.w, true);
 
-  const sig = JSON.stringify([job.stage, job.status, job.output, job.voiceDone, job.review && job.review.at, job.clips.map((c) => [c.frameStatus, c.clipStatus, c.v, c.frame, c.clip, c.skip])]);
+  const sig = JSON.stringify([job.stage, job.status, job.output, job.voiceDone, job.review && job.review.at, job.clips.map((c) => [c.frameStatus, c.clipStatus, c.v, c.frame, c.clip, c.skip, c.approved])]);
   if (sig !== panelSig && !(document.activeElement && document.activeElement.matches('#stagePanel textarea, #stagePanel input'))) {
     panelSig = sig;
     renderPanel();
@@ -313,7 +313,7 @@ function renderPanel() {
     ${notes}${script}
     ${review ? '<p class="muted">Para cada clip puedes cambiar la frase, y en la imagen: <b>Vale</b>, <b>Cambiar</b> (escribe qué), <b>Desde cero</b> o <b>Subir la mía</b>. Al aprobar se animan los clips: x1 todo, x2 solo el hook.</p>' : ''}
     ${cardsHtml(mode)}
-    ${review ? `<div class="bigbar"><button class="good" id="bApproveFrames">${job.clips.some((c) => c.frameStatus === 'regen') ? '↻ Rehacer las marcadas' : '✓ OK guion + imágenes: animar'}</button></div>` : ''}`;
+    ${review ? `<div class="bigbar"><span class="muted">✓ Revisadas: <b>${job.clips.filter((c) => c.approved && c.frameStatus !== 'regen').length}/${job.clips.filter((c) => !c.skip).length}</b></span> <button class="good" id="bApproveFrames">${job.clips.some((c) => c.frameStatus === 'regen') ? '↻ Rehacer las marcadas' : '✓ OK guion + imágenes: animar'}</button></div>` : ''}`;
   if ($('#bRetryMissing')) $('#bRetryMissing').onclick = () => api('jobs/' + job.id + '/retry-missing', {}).then(() => { panelSig = ''; refresh(); });
   if (review) {
     $('#inHook1').onchange = () => api('jobs/' + job.id + '/plan', { hook: $('#inHook1').value });
@@ -341,7 +341,7 @@ function cardsHtml(mode) {
       : `<video src="${file(c.clip, c.v)}" controls preload="metadata"></video>`;
     const clipDrop = mode === 'clips' && !c.clip ? `<div class="ph drop" data-drop="clip" data-n="${c.n}" style="aspect-ratio:auto;margin-top:6px">${st === 'manual' ? 'Arrastra aquí el clip' : 'Animando…'}</div>` : '';
     const note = mode === 'frames' ? c.frameNote : c.clipNote;
-    return `<div class="card ${st}">
+    return `<div class="card ${st}" ${mode === 'frames' && c.approved && c.frameStatus !== 'regen' ? 'style="border-color:#22c55e;box-shadow:0 0 0 1px #22c55e"' : ''}>
       <h3><span>Clip ${c.n}${c.skip ? ' · quitado' : ''}</span><span class="badge">${ITEM_ES[st] || esc(st)}</span></h3>
       <div class="pair">
         <figure>${c.ref ? `<img src="${file(c.ref)}">` : '<div class="ph">ref</div>'}<figcaption>Referencia ${c.refTime ?? ''}s · ${c.clipSeconds || '?'} s${c.bottle ? ' · 🧴 bote' : ''}${c.n === 1 ? ' · hook x2' : ''}</figcaption></figure>
@@ -351,7 +351,7 @@ function cardsHtml(mode) {
       ${review ? `<label class="line">Frase (inglés; números en letra)<textarea rows="2" data-line="${c.n}">${esc(c.line)}</textarea></label>` : `<div class="line">“${esc(c.line)}”</div>`}
       ${review ? `
         <div class="btns">
-          <button class="small ${c.frameStatus !== 'regen' ? 'good' : ''}" data-ok="${c.n}">✓ Vale</button>
+          <button class="small ${c.approved && c.frameStatus !== 'regen' ? 'good' : ''}" data-ok="${c.n}">${c.approved && c.frameStatus !== 'regen' ? '✓ Vale (revisada)' : '✓ Vale'}</button>
           <button class="small ${c.frameStatus === 'regen' ? 'primary' : ''}" data-chg="${c.n}">✎ Cambiar</button>
           <button class="small" data-fresh="${c.n}">↻ Desde cero</button>
           <select class="small" data-same="${c.n}" style="width:auto"><option value="">⧉ Igual que…</option>${job.clips.filter((x) => x.n !== c.n && x.frame).map((x) => `<option value="${x.n}">clip ${x.n}</option>`).join('')}</select>
@@ -374,7 +374,7 @@ function cardsHtml(mode) {
 
 function bindCards() {
   const n = (el, k) => parseInt(el.dataset[k], 10);
-  document.querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => api(`jobs/${job.id}/clip/${n(b, 'ok')}`, { keepFrame: true }).then(refresh));
+  document.querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => api(`jobs/${job.id}/clip/${n(b, 'ok')}`, { keepFrame: true }).then(() => { panelSig = ''; refresh(); }));
   document.querySelectorAll('[data-retry]').forEach((b) => b.onclick = async () => {
     const k = n(b, 'retry');
     await api(`jobs/${job.id}/clip/${k}`, { framePrompt: document.querySelector(`[data-fp="${k}"]`).value, regenFrame: true });
