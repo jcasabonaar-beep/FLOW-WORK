@@ -307,13 +307,17 @@ function renderPanel() {
   const mode = ['clips', 'editor'].includes(job.stage) ? 'clips' : 'frames';
   const review = job.stage === 'review_frames';
   const missing = job.clips.filter((c) => c[mode === 'clips' ? 'clipStatus' : 'frameStatus'] === 'manual').length;
+  const fw = job.workers[mode] || {};
+  const stuck = !job.running && ['frames', 'clips'].includes(job.stage) && fw.state === 'waiting_you' && /Flow|unusual|bloque/i.test(fw.action || '') && !missing;
   p.innerHTML = `<h2 class="sec">${review ? '✋ Tu OK: guion + imágenes (una sola parada)' : mode === 'frames' ? 'Imágenes' : 'Clips'}</h2>
-    ${missing && !job.running ? `<div class="bigbar"><button class="primary" id="bRetryMissing">↻ Reintentar las ${missing} que faltan</button> <span class="muted">Si ya están hechas en Flow, solo las descarga (no gasta nada).</span></div>` : ''}
+    ${stuck ? `<div class="bigbar"><button class="primary" id="bFlowManual">✋ Hacerlos yo en Flow</button> <span class="muted">El robot no vuelve a entrar en Flow: la app te prepara la imagen y el prompt de cada uno, y sigue sola con el montaje, la voz y la revisión.</span></div>` : ''}
+    ${missing && !job.running && (job.flowRobot || {})[mode] !== false ? `<div class="bigbar"><button class="primary" id="bRetryMissing">↻ Reintentar las ${missing} que faltan</button> <span class="muted">Si ya están hechas en Flow, solo las descarga (no gasta nada).</span></div>` : ''}
     ${review ? `<div class="row"><label>Hook (primera frase)<input id="inHook1" value="${esc((job.plan || {}).hook || '')}"></label><label>Palabra del CTA<input id="inCta1" value="${esc((job.plan || {}).ctaWord || '')}"></label></div>` : ''}
     ${notes}${script}
     ${review ? '<p class="muted">Para cada clip puedes cambiar la frase, y en la imagen: <b>Vale</b>, <b>Cambiar</b> (escribe qué), <b>Desde cero</b> o <b>Subir la mía</b>. Al aprobar se animan los clips: x1 todo, x2 solo el hook.</p>' : ''}
     ${cardsHtml(mode)}
     ${review ? `<div class="bigbar"><span class="muted">✓ Revisadas: <b>${job.clips.filter((c) => c.approved && c.frameStatus !== 'regen').length}/${job.clips.filter((c) => !c.skip).length}</b></span> <button class="good" id="bApproveFrames">${job.clips.some((c) => c.frameStatus === 'regen') ? '↻ Rehacer las marcadas' : '✓ OK guion + imágenes: animar'}</button></div>` : ''}`;
+  if ($('#bFlowManual')) $('#bFlowManual').onclick = () => api('jobs/' + job.id + '/flow-manual', {}).then(() => { panelSig = ''; refresh(); });
   if ($('#bRetryMissing')) $('#bRetryMissing').onclick = () => api('jobs/' + job.id + '/retry-missing', {}).then(() => { panelSig = ''; refresh(); });
   if (review) {
     $('#inHook1').onchange = () => api('jobs/' + job.id + '/plan', { hook: $('#inHook1').value });
@@ -358,7 +362,10 @@ function cardsHtml(mode) {
           <label class="small" style="margin:0"><button class="small" onclick="this.nextElementSibling.click()">⬆ Subir el mío</button><input type="file" accept="image/*" hidden data-up="frame" data-n="${c.n}"></label>
         </div>
         <textarea rows="2" data-fb="${c.n}" placeholder="Qué cambiar: ej. la cara más cerca, el bote con la etiqueta de frente…" ${c.frameStatus === 'regen' ? '' : 'hidden'}>${esc(c.feedback)}</textarea>` : ''}
-      ${st === 'manual' && mode === 'clips' ? `<label class="small" style="margin:6px 0"><input type="file" accept="video/*" data-up="clip" data-n="${c.n}"></label>` : ''}
+      ${st === 'manual' && mode === 'clips' ? `<div class="notes" style="margin:6px 0;font-size:13px"><b>✋ Hazlo en Flow:</b> Vídeo · Frames · ${esc(job.clipModelName || 'Omni 1.2 Flash')} · 720p · 9:16 · <b>${c.clipSeconds || 8} s</b> · <b>${c.n === 1 ? 'x2' : 'x1'}</b>
+        <div class="btns">${c.frame ? `<a href="${file(c.frame, c.v)}" download="clip${String(c.n).padStart(2, '0')}_inicio.png"><button class="small">1 · ⬇ Imagen de inicio</button></a>` : ''}<button class="small primary" data-copy="clip" data-n="${c.n}">2 · 📋 Copiar prompt</button></div>
+        <div class="muted">3 · Pon la imagen en "Start", pega el prompt y genera. 4 · Descárgalo (⋮ → Descargar → 720p) y arrástralo aquí:</div></div>
+        <label class="small" style="margin:6px 0"><input type="file" accept="video/*" data-up="clip" data-n="${c.n}"></label>` : ''}
       ${st === 'manual' && mode === 'frames' ? `<label class="small" style="margin:6px 0"><input type="file" accept="image/*" data-up="frame" data-n="${c.n}"></label>
         <label>Prompt del frame (puedes corregirlo)<textarea rows="6" data-fp="${c.n}">${esc(c.framePrompt)}</textarea></label>
         <button class="small primary" data-retry="${c.n}">↻ Reintentar con este prompt</button>` : ''}
@@ -713,11 +720,19 @@ async function renderLimits() {
       <label>🎬 Vídeos a la vez (todos los avatares)<select id="inMax">${[1, 2, 3, 4].map((n) => `<option ${n === Number(s.maxConcurrentVideos) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>⚡ Créditos de Flow al día (máximo)<input id="inFlowMax" type="number" min="100" step="100" value="${esc(s.dailyFlowCredits)}"></label>
       <button class="primary" id="btnLimits" style="flex:none">Guardar</button></div>
+    <div class="row" style="align-items:end">
+      <label>🖼️ Imágenes en Flow<select id="inFmFrames"><option value="auto" ${s.flowModesEffective.frames === 'auto' ? 'selected' : ''}>🤖 Las hace el robot</option><option value="manual" ${s.flowModesEffective.frames === 'manual' ? 'selected' : ''}>✋ Las hago yo</option></select></label>
+      <label>🎥 Clips en Flow<select id="inFmClips"><option value="auto" ${s.flowModesEffective.clips === 'auto' ? 'selected' : ''}>🤖 Los hace el robot</option><option value="manual" ${s.flowModesEffective.clips === 'manual' ? 'selected' : ''}>✋ Los hago yo</option></select></label>
+    </div>
+    ${s.flowCooldownUntil && s.flowCooldownUntil > Date.now() ? `<div class="alert info" style="margin:6px 0">🛡️ Google Flow bloqueó el envío automático: el robot no entra en Flow hasta las ${new Date(s.flowCooldownUntil).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}. <button class="small" id="btnClearCd">Quitar la pausa</button></div>` : ''}
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inFlowOne" style="width:auto" ${s.flowOneAtATime !== false ? 'checked' : ''}> 🎬 Google Flow de uno en uno (solo un avatar en Flow a la vez; guion, montaje y voz siguen en paralelo)</label>
     <div class="row" style="align-items:end"><label>📁 Carpeta de Vídeos terminados (vacío = Escritorio\\Salvora\\Vídeos terminados)<input id="inOut" value="${esc(s.outputRoot || '')}" placeholder="${esc(s.outputRootEffective)}"></label></div>
     <div class="muted" style="font-size:12px">Ahora se guardan en <b>${esc(s.outputRootEffective)}</b>\\&lt;Avatar&gt;\\Vídeos\\N-D-M-AAAA.mp4. Cada avatar trabaja en su propio Chrome; dos vídeos del mismo avatar van en cola.</div>`;
   $('#btnLimits').onclick = async () => { await api('settings', { maxConcurrentVideos: $('#inMax').value, dailyFlowCredits: $('#inFlowMax').value, outputRoot: $('#inOut').value, flowOneAtATime: $('#inFlowOne').checked }); document.activeElement && document.activeElement.blur(); await loadConfig(); renderLimits(); };
   $('#inFlowOne').onchange = () => api('settings', { flowOneAtATime: $('#inFlowOne').checked });
+  const fm = () => api('settings', { flowModes: { frames: $('#inFmFrames').value, clips: $('#inFmClips').value } });
+  $('#inFmFrames').onchange = fm; $('#inFmClips').onchange = fm;
+  if ($('#btnClearCd')) $('#btnClearCd').onclick = async () => { if (!confirm('¿Quitar la pausa? Si Flow vuelve a bloquear al robot, insistir puede poner en riesgo la cuenta.')) return; await api('settings', { clearFlowCooldown: true }); renderLimits(); };
 }
 async function renderAvatars() {
   if (typing($('#avatarsBox'))) return;

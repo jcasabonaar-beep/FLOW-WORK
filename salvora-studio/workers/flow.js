@@ -158,7 +158,7 @@ async function runFrames(job) {
   store.save(job);
   const todo = job.clips.filter((c) => ['pending', 'regen'].includes(c.frameStatus) && !(c.sameFrameAs && c.frameStatus === 'pending'));
   if (!todo.length) return job.clips.some((c) => c.frameStatus === 'manual') ? 'wait' : 'ok';
-  if (config.flowMode !== 'auto') return manual(job, 'frames', todo);
+  if (!robotAllowed('frames')) return manual(job, 'frames', todo);
 
   const first = todo.find((c) => c.n === 1);
   const rest = todo.filter((c) => c.n !== 1);
@@ -217,7 +217,7 @@ async function runClips(job) {
   for (let round = 0; round < 3; round++) {
     const todo = job.clips.filter((c) => ['pending', 'regen'].includes(c.clipStatus) && !c.skip);
     if (!todo.length) break;
-    if (config.flowMode !== 'auto') return manual(job, 'clips', todo);
+    if (!robotAllowed('clips')) return manual(job, 'clips', todo);
     store.setWorker(job, 'clips', { action: round ? `Repitiendo ${todo.length} clips que no salieron bien (x1)…` : `Animando ${todo.length} clips en Flow (${[8, 6, 4].map((s) => `${todo.filter((c) => c.clipSeconds === s).length}×${s}s`).join(', ')})…` });
     const extra = (round ? 'These clips came back from the reviewer: regenerate each ONCE at x1 (also clip 1 if it is in this list: x1 now).\n' : '') +
       todo.filter((c) => c.clipNote && c.clipStatus === 'regen').map((c) => `Clip ${c.n} came back: ${c.clipNote}. Fix that in the prompt.\n`).join('') + '\n';
@@ -331,17 +331,40 @@ async function pickClip(job, c, dest) {
   return q;
 }
 
+// ¿Robot o a mano? (⚙️ Ajustes → Google Flow). Tras un "unusual activity" el robot NO vuelve a Flow durante unas horas:
+// esa fase pasa a mano para proteger la cuenta de Google.
+function robotAllowed(worker) {
+  const st = require('../lib/settings').get();
+  const mode = (st.flowModes || {})[worker] || (config.flowModes || {})[worker] || config.flowMode || 'auto';
+  if (mode !== 'auto') return false;
+  return !(st.flowCooldownUntil && st.flowCooldownUntil > Date.now());
+}
+function manualReason(worker) {
+  const st = require('../lib/settings').get();
+  if (st.flowCooldownUntil && st.flowCooldownUntil > Date.now()) return `Google Flow bloqueó el envío automático: hasta las ${new Date(st.flowCooldownUntil).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} los ${worker === 'frames' ? 'frames' : 'clips'} se hacen a mano (para proteger tu cuenta).`;
+  return 'Modo a mano (⚙️ Ajustes → Google Flow).';
+}
+
 function manual(job, worker, todo) {
   const key = worker === 'frames' ? 'frameStatus' : 'clipStatus';
   for (const c of todo) c[key] = 'manual';
-  store.setWorker(job, worker, { state: 'waiting_you', action: 'Modo manual: copia cada prompt, genera en Flow y arrastra el resultado a su casilla.' });
+  store.setWorker(job, worker, { state: 'waiting_you', action: `✋ ${manualReason(worker)} En cada tarjeta: ⬇ imagen de inicio, 📋 prompt, genera en Flow y arrastra el resultado a su casilla.` });
   return 'wait';
 }
 
 function blocked(job, worker, why) {
+  if (/unusual/i.test(why)) {
+    // Protección de la cuenta: 6 h sin robot en Flow; lo que falta pasa a mano
+    const hours = 6;
+    require('../lib/settings').save({ flowCooldownUntil: Date.now() + hours * 3600000 });
+    store.log(job, worker, `🛡️ Google Flow bloqueó el envío automático. ${hours} h sin robot en Flow para proteger la cuenta: lo que falta pasa a mano.`);
+    require('../lib/notify').send('🛡️ Flow bloqueó al robot', `${job.title}: lo que falta se hace a mano en Flow (${hours} h sin robot).`, { priority: 4, tags: 'shield' });
+    const key = worker === 'frames' ? 'frameStatus' : 'clipStatus';
+    return manual(job, worker, job.clips.filter((c) => ['pending', 'regen', 'manual'].includes(c[key]) && !c.skip));
+  }
   store.log(job, worker, '⛔ Flow pide algo que no puedo hacer: ' + why);
   store.setWorker(job, worker, { state: 'waiting_you', action: '⛔ ' + why + ' — resuélvelo en el Chrome del avatar y pulsa "Continuar".' });
   return 'wait';
 }
 
-module.exports = { shareFrames, runFrames, runClips, clipPromptFor, frameInputs, lessonsFile, operatorPrompt, estimateClipCredits, bottleImage, staged };
+module.exports = { robotAllowed, shareFrames, runFrames, runClips, clipPromptFor, frameInputs, lessonsFile, operatorPrompt, estimateClipCredits, bottleImage, staged };

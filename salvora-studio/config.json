@@ -220,5 +220,10 @@
     "minGapHours": 2
   },
   "viralViews": 50000,
-  "openChromesOnStart": false
+  "openChromesOnStart": false,
+  "flowModes": {
+    "frames": "auto",
+    "clips": "manual",
+    "_nota": "auto = robot; manual = tú en Flow (la app prepara imagen y prompt). Se cambia en ⚙️ Ajustes → Google Flow."
+  }
 }

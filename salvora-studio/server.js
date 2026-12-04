@@ -147,6 +147,8 @@ async function api(req, res, url) {
       if (b.outputRoot !== undefined) patch.outputRoot = String(b.outputRoot).trim() || undefined;
       if (b.useIsolator !== undefined) patch.useIsolator = !!b.useIsolator;
       if (b.flowOneAtATime !== undefined) patch.flowOneAtATime = !!b.flowOneAtATime;
+      if (b.flowModes && typeof b.flowModes === 'object') patch.flowModes = { frames: b.flowModes.frames === 'manual' ? 'manual' : 'auto', clips: b.flowModes.clips === 'manual' ? 'manual' : 'auto' };
+      if (b.clearFlowCooldown) patch.flowCooldownUntil = undefined;
       if (b.ntfyTopic !== undefined) patch.ntfyTopic = String(b.ntfyTopic).trim().replace(/[^\w-]/g, '');
       if (b.publishReminders !== undefined) patch.publishReminders = !!b.publishReminders;
       settings.save(patch);
@@ -154,7 +156,8 @@ async function api(req, res, url) {
     const m = settings.masked();
     let eleven = null;
     if (url.searchParams.get('credits')) { try { eleven = await require('./workers/voice').credits(); } catch (e) { eleven = { error: e.message }; } }
-    return send(res, 200, { ...m, eleven, outputRootEffective: require('./lib/output').root() });
+    const fm = { ...((config.flowModes) || {}), ...(m.flowModes || {}) };
+    return send(res, 200, { ...m, eleven, outputRootEffective: require('./lib/output').root(), flowModesEffective: { frames: fm.frames || 'auto', clips: fm.clips || 'auto' } });
   }
   if (parts[1] === 'notify-test' && method === 'POST') {
     const ok = await require('./lib/notify').send('📱 Salvora Studio', 'Los avisos funcionan.', { tags: 'tada' });
@@ -277,7 +280,8 @@ async function api(req, res, url) {
     job.hidden = true; job.archived = true; store.save(job);
     return send(res, 200, { ok: true });
   }
-  if (!action && method === 'GET') return send(res, 200, { ...job, prompts: promptsFor(job), running: pipeline.active.has(job.id), baseline: CHAT_BASELINE });
+  if (!action && method === 'GET') return send(res, 200, { ...job, prompts: promptsFor(job), running: pipeline.active.has(job.id), baseline: CHAT_BASELINE,
+    flowRobot: { frames: require('./workers/flow').robotAllowed('frames'), clips: require('./workers/flow').robotAllowed('clips') } });
 
   const body = method === 'POST' && action !== 'upload' ? await json(req) : {};
   switch (action) {
@@ -358,6 +362,18 @@ async function api(req, res, url) {
       job.plan = { ...(job.plan || {}), ...(body.hook !== undefined ? { hook: body.hook } : {}), ...(body.ctaWord ? { ctaWord: body.ctaWord.trim().toUpperCase() } : {}) };
       store.save(job);
       return send(res, 200, job.plan);
+    case 'flow-manual': {
+      // ✋ Hacer a mano en Flow lo que falta de esta fase (sin que el robot vuelva a entrar)
+      if (pipeline.active.has(job.id)) return send(res, 400, { error: 'Está trabajando: páralo antes' });
+      const worker = job.stage === 'clips' ? 'clips' : 'frames';
+      const key = worker === 'clips' ? 'clipStatus' : 'frameStatus';
+      let n = 0;
+      for (const c of job.clips) if (['pending', 'regen'].includes(c[key]) && !c.skip) { c[key] = 'manual'; n++; }
+      store.setWorker(job, worker, { state: 'waiting_you', action: '✋ A mano: en cada tarjeta ⬇ imagen de inicio, 📋 prompt, genera en Flow y arrastra el resultado.' });
+      Object.assign(job, { status: 'waiting_you', error: null });
+      store.save(job);
+      return send(res, 200, { ok: true, n });
+    }
     case 'retry-missing': {
       // Las que se quedaron en "te toca a ti": el robot vuelve a por ellas (si ya están hechas en Flow, solo las descarga)
       if (pipeline.active.has(job.id)) return send(res, 400, { error: 'Está trabajando: espera a que termine' });
