@@ -7,7 +7,7 @@ const avatars = require('./avatars');
 const config = require('../config.json');
 
 const win = process.platform === 'win32';
-const tryRun = (cmd, args) => exec(cmd, args, { shell: win }).then((r) => (r.out || r.err).trim().split('\n')[0]).catch(() => null);
+const tryRun = (cmd, args, shell = win) => exec(cmd, args, { shell }).then((r) => (r.out || r.err).trim().split('\n')[0]).catch(() => null);
 
 async function eleven() {
   const k = String(settings.get().elevenKey || '').trim();
@@ -21,8 +21,8 @@ async function eleven() {
 async function check() {
   const s = settings.get();
   const [ff, py, whisper, sf, ytdlp, claude, el] = await Promise.all([
-    tryRun('ffmpeg', ['-version']), tryRun('python', ['--version']), tryRun('python', ['-c', 'import faster_whisper; print("ok")']),
-    tryRun('python', ['-c', 'import numpy; print("ok")']),
+    tryRun('ffmpeg', ['-version']), tryRun('python', ['--version']), tryRun('python', ['-c', 'import faster_whisper; print("ok")'], false),
+    tryRun('python', ['-c', 'import numpy; print("ok")'], false),
     tryRun('yt-dlp', ['--version']), tryRun(config.claudeCmd || 'claude', ['--version']), eleven(),
   ]);
   const chromes = await Promise.all(avatars.list().map(async (av) => {
