@@ -47,6 +47,8 @@ async function loadConfig() {
   if (!AV || !CFG.avatars.some((a) => a.id === AV)) AV = (CFG.avatars[0] || {}).id;
   $('#sideStats').innerHTML = `<div>⚡ Flow hoy: <b>${CFG.flowToday}</b> / ${CFG.dailyFlowCredits}</div><div>🎬 Vídeos a la vez: <b>${CFG.videos.running}</b> / ${CFG.videos.max}</div>`;
 }
+// ¿Estás escribiendo dentro de esta caja? (entonces no se repinta para no borrarte lo que escribes)
+const typing = (box) => { const a = document.activeElement; return !!a && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox'; };
 // Pestañas de avatar (Ideas, Resultados, Publicar, Terminados)
 function renderTabs(view, onChange) {
   const box = document.querySelector(`.avtabs[data-tabs="${view}"]`);
@@ -643,7 +645,7 @@ async function refreshPublish() {
   renderTabs('publish', refreshPublish);
   const q = await api(withAv('publish'));
   show('publish');
-  if (!$('#pubHours').contains(document.activeElement)) {
+  if (!typing($('#pubHours'))) {
     $('#pubHours').innerHTML = `<b>🗓️ ${esc(q.avatar.name)}</b> <span class="muted">${esc(q.avatar.handle)} · día ${q.day} de la cuenta → <b>${q.perDay} vídeos al día</b> · hora de ${esc(q.tz.split('/').pop().replace('_', ' '))}</span>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="pubRem" style="width:auto" ${q.reminders ? 'checked' : ''}> 🔔 Recordármelo al móvil 10 min antes</label>
       <div class="row" style="align-items:end"><label>Horas candidatas (hora local de la cuenta, separadas por espacios; la app elige ${q.perDay} al día con 2 h mínimo entre ellas)<input id="inPubHours" value="${esc(q.hours.join(' '))}"></label><button class="primary" id="btnPubHours" style="flex:none">Guardar</button></div>`;
@@ -681,7 +683,7 @@ async function refreshSettings() {
 }
 async function renderEleven(withCredits) {
   const s = await api('settings' + (withCredits ? '?credits=1' : ''));
-  if ($('#elevenBox').contains(document.activeElement)) return;
+  if (typing($('#elevenBox'))) return;
   const c = s.eleven;
   $('#elevenBox').innerHTML = `${s.elevenKeySet ? `<span class="badge done">clave guardada ${esc(s.elevenKeyHint)}</span>` : '<span class="badge">sin clave</span>'}
     ${c ? (c.error ? ` <span class="badge error">${esc(c.error)}</span>` : ` <span class="muted">· ${c.left.toLocaleString('es-ES')} créditos libres de ${c.limit.toLocaleString('es-ES')} (${esc(c.tier || '')})</span>`) : ''}
@@ -689,14 +691,21 @@ async function renderEleven(withCredits) {
       <button class="primary" id="btnEleven" style="flex:none">Guardar</button><button id="btnElevenTest" style="flex:none">Comprobar</button>${s.elevenKeySet ? '<button id="btnElevenDel" style="flex:none">Quitar</button>' : ''}</div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="inIso" style="width:auto" ${s.useIsolator ? 'checked' : ''}> Usar también el Voice Isolator (gasta ~1.000 créditos/min más; por defecto se limpia gratis con ffmpeg)</label>
     <div class="muted" style="font-size:12px">En ElevenLabs → Developers → API Keys, crea una clave con permiso de <b>Voice Changer</b> (y Usuario para ver los créditos). La voz se cambia sobre el audio del montaje final, conservando los sonidos.</div>`;
-  $('#btnEleven').onclick = async () => { const v = $('#inEleven').value.trim(); await api('settings', v ? { elevenKey: v, useIsolator: $('#inIso').checked } : { useIsolator: $('#inIso').checked }); renderEleven(true); };
+  $('#btnEleven').onclick = async () => {
+    const v = $('#inEleven').value.trim();
+    if (!v && !s.elevenKeySet) return alert('Pega primero la clave de ElevenLabs en la casilla');
+    $('#btnEleven').textContent = 'Guardando…';
+    await api('settings', v ? { elevenKey: v, useIsolator: $('#inIso').checked } : { useIsolator: $('#inIso').checked });
+    document.activeElement && document.activeElement.blur();
+    await renderEleven(true);
+  };
   $('#btnElevenTest').onclick = () => renderEleven(true);
   if ($('#btnElevenDel')) $('#btnElevenDel').onclick = async () => { if (confirm('¿Quitar la clave de ElevenLabs de este PC?')) { await api('settings', { clearElevenKey: true }); renderEleven(); } };
   $('#inIso').onchange = () => api('settings', { useIsolator: $('#inIso').checked });
 }
 async function renderLimits() {
   const s = await api('settings');
-  if ($('#limitsBox').contains(document.activeElement)) return;
+  if (typing($('#limitsBox'))) return;
   $('#limitsBox').innerHTML = `<div class="row" style="align-items:end">
       <label>🎬 Vídeos a la vez (todos los avatares)<select id="inMax">${[1, 2, 3, 4].map((n) => `<option ${n === Number(s.maxConcurrentVideos) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>⚡ Créditos de Flow al día (máximo)<input id="inFlowMax" type="number" min="100" step="100" value="${esc(s.dailyFlowCredits)}"></label>
@@ -706,7 +715,7 @@ async function renderLimits() {
   $('#btnLimits').onclick = async () => { await api('settings', { maxConcurrentVideos: $('#inMax').value, dailyFlowCredits: $('#inFlowMax').value, outputRoot: $('#inOut').value }); await loadConfig(); renderLimits(); };
 }
 async function renderAvatars() {
-  if ($('#avatarsBox').contains(document.activeElement)) return;
+  if (typing($('#avatarsBox'))) return;
   const pilots = await Promise.all(CFG.avatars.map((a) => api('autopilot?avatar=' + a.id)));
   $('#avatarsBox').innerHTML = CFG.avatars.map((a, i) => {
     const p = pilots[i]; const o = p.opts;
@@ -749,7 +758,7 @@ async function renderAvatars() {
 }
 async function renderNotify() {
   const s = await api('settings');
-  if ($('#notifyBox').contains(document.activeElement)) return;
+  if (typing($('#notifyBox'))) return;
   $('#notifyBox').innerHTML = `${s.ntfyTopic ? '<span class="badge done">activados</span>' : '<span class="badge">desactivados</span>'}
     <ol style="font-size:13px;margin:8px 0;padding-left:18px"><li>Instala en tu móvil la app gratuita <b>ntfy</b>.</li><li>Pulsa <b>＋</b> y suscríbete al canal: <b>${esc(s.ntfyTopic || '(pulsa Crear canal)')}</b></li><li>Pulsa <b>Enviar prueba</b>.</li></ol>
     <div class="row" style="align-items:end"><label>Canal<input id="ntfyTopic" value="${esc(s.ntfyTopic || '')}" placeholder="salvora-…"></label>
@@ -768,7 +777,7 @@ async function renderBackup() {
 }
 async function renderDrive() {
   const dv = await api('drive');
-  if ($('#driveBox').contains(document.activeElement)) return;
+  if (typing($('#driveBox'))) return;
   $('#driveBox').innerHTML = `${dv.target ? `<span class="badge done">activa → ${esc(dv.target)}</span>` : '<span class="badge">desactivada</span>'}
     <div class="row" style="margin-top:8px;align-items:end">
       <label>Carpeta de tu Google Drive en este PC ${dv.detected.length ? `(encontrada: ${dv.detected.map(esc).join(', ')})` : '(instala Google Drive para ordenador)'}<input id="inDrive" value="${esc(dv.driveFolder || dv.detected[0] || '')}" placeholder="G:\\Mi unidad"></label>
