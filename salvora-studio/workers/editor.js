@@ -480,7 +480,7 @@ async function render(job, v) {
   if (smooth) segments.forEach((sg, i) => { const A = (E.shotZoom || {})[sg.shot]; if (A && !sg.still && !sg.broll && sg.len > 1.2) pushIn.set(i, A); });
   segments.forEach((sg, i) => {
     // Clips de 720p → 1080x1920 con lanczos y un poco de nitidez (mejor que el 1080p de Flow, que sale sobre-afilado)
-    const fit = `scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920${E.sharpen ? ',' + E.sharpen : ''},setsar=1`; // a 30 fps se pasa UNA vez, después de unir (si no, cada trozo redondea y se descuadra)
+    const fit = `scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920${E.sharpen ? ',' + E.sharpen : ''},fps=30,setsar=1`;
     // Trozos que se quedan del clip (sin las palabras repetidas), cada uno con su zoom
     const R = sg.ranges;
     const jump = smooth && !sg.still && !sg.broll ? jumpPieces(R, sg.words, sg.len) : null;
@@ -503,10 +503,10 @@ async function render(job, v) {
     }
     if (pushIn.has(i)) {
       // Se acerca despacio durante todo el clip (con un leve vaivén de mano), sin cortes
-      const N = Math.max(1, Math.round(sg.len * sg.fr));
+      const N = Math.max(1, Math.round(sg.len * 30));
       const A = pushIn.get(i) || E.smoothAmount || 0.09;
       counter.n++;
-      parts.push(`[${vOut}]scale=2160:3840,zoompan=z='1+${A}*on/${N}':x='iw/2-iw/zoom/2+4*sin(on/23)':y='(ih-ih/zoom)*0.35+3*sin(on/31)':d=1:s=1080x1920:fps=${sg.fr},setsar=1[${vFinal}]`);
+      parts.push(`[${vOut}]scale=2160:3840,zoompan=z='1+${A}*on/${N}':x='iw/2-iw/zoom/2+4*sin(on/23)':y='(ih-ih/zoom)*0.35+3*sin(on/31)':d=1:s=1080x1920:fps=30,setsar=1[${vFinal}]`);
     }
     if (sg.broll) {
       // Recorte del b-roll encima del clip, la voz sigue sonando
@@ -514,7 +514,7 @@ async function render(job, v) {
       if (sg.broll.image) args.push('-loop', '1', '-t', sg.broll.dur.toFixed(3), '-i', sg.broll.file);
       else args.push('-i', sg.broll.file);
       const st = sg.broll.start.toFixed(3), en = (sg.broll.start + sg.broll.dur).toFixed(3);
-      parts.push(`[${k}:v]trim=${sg.broll.image ? 0 : sg.broll.from.toFixed(3)}:${((sg.broll.image ? 0 : sg.broll.from) + sg.broll.dur).toFixed(3)},setpts=PTS-STARTPTS+${st}/TB,${fit}${sg.broll.image ? `,zoompan=z='min(zoom+0.0012,1.08)':d=1:s=1080x1920:fps=${sg.fr}` : ''}[br${i}]`);
+      parts.push(`[${k}:v]trim=${sg.broll.image ? 0 : sg.broll.from.toFixed(3)}:${((sg.broll.image ? 0 : sg.broll.from) + sg.broll.dur).toFixed(3)},setpts=PTS-STARTPTS+${st}/TB,${fit}${sg.broll.image ? `,zoompan=z='min(zoom+0.0012,1.08)':d=1:s=1080x1920:fps=30` : ''}[br${i}]`);
       parts.push(`[vb${i}][br${i}]overlay=enable='between(t,${st},${en})':eof_action=pass[v${i}]`);
     }
     const afmt = (r) => `atrim=${r[0].toFixed(3)}:${r[1].toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.03,afade=t=out:st=${Math.max(0, r[1] - r[0] - 0.05).toFixed(3)}:d=0.05`;
@@ -527,8 +527,7 @@ async function render(job, v) {
     }
   });
   const joined = segments.map((_, i) => `[v${i}][a${i}]`).join('');
-  parts.push(`${joined}concat=n=${segments.length}:v=1:a=1[vc24][ac]`);
-  parts.push('[vc24]fps=30[vc]');
+  parts.push(`${joined}concat=n=${segments.length}:v=1:a=1[vc][ac]`);
   parts.push('[ac]highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=120,loudnorm=I=-14:TP=-1.5:LRA=9[aout0]');
   // Sonidos suaves por debajo de la voz (nunca dos seguidos en menos de 1,2 s)
   const events = [];
