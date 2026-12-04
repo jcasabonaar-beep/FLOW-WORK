@@ -74,7 +74,13 @@ async function run(job) {
   await ffmpeg(['-i', src, '-vn', '-ac', '1', '-ar', '44100', orig]);
   const secs = await duration(orig);
   let isoCost = 0;
-  if (settings.get().useIsolator ?? V.useIsolator) {
+  const isoFile = path.join(vdir, 'iso.mp3');
+  const isoFresh = fs.existsSync(isoFile) && fs.statSync(isoFile).mtimeMs > fs.statSync(src).mtimeMs && fs.statSync(isoFile).size > 1000;
+  if ((settings.get().useIsolator ?? V.useIsolator) && isoFresh) {
+    // Ya se limpió este mismo montaje (p. ej. falló el paso siguiente): no se paga dos veces
+    await ffmpeg(['-i', isoFile, '-ac', '1', '-ar', '44100', clean]);
+    store.log(job, 'voice', '♻️ Uso la voz ya limpiada antes (no gasto créditos otra vez)');
+  } else if (settings.get().useIsolator ?? V.useIsolator) {
     store.setWorker(job, 'voice', { action: '🧹 Limpiando la voz con Voice Isolator…' });
     const fd = new FormData();
     fd.append('audio', fileBlob(orig, 'audio/wav'), 'orig.wav');
@@ -93,9 +99,14 @@ async function run(job) {
   fd.append('model_id', V.model || 'eleven_english_sts_v2');
   fd.append('remove_background_noise', String(V.removeBackgroundNoise !== false && (av.voice.removeBackgroundNoise !== false)));
   fd.append('voice_settings', JSON.stringify({ stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true }));
-  const r = await post(`${API}/speech-to-speech/${vid}?output_format=pcm_44100`, fd);
-  fs.writeFileSync(path.join(vdir, 'eleven.pcm'), r.buf);
-  await ffmpeg(['-f', 's16le', '-ar', '44100', '-ac', '1', '-i', path.join(vdir, 'eleven.pcm'), el]);
+  // pcm_44100 solo existe en el plan Pro de ElevenLabs: se pide el mejor mp3 que permita el plan
+  let r;
+  for (const fmt of [V.outputFormat || 'mp3_44100_192', 'mp3_44100_128']) {
+    try { r = await post(`${API}/speech-to-speech/${vid}?output_format=${fmt}`, fd); break; }
+    catch (e) { if (!/403|output_format|subscription/i.test(String(e.message || e)) || fmt === 'mp3_44100_128') throw e; store.log(job, 'voice', `ℹ️ Tu plan de ElevenLabs no permite ${fmt}: pruebo con otro formato`); }
+  }
+  fs.writeFileSync(path.join(vdir, 'eleven.mp3'), r.buf);
+  await ffmpeg(['-i', path.join(vdir, 'eleven.mp3'), '-ac', '1', '-ar', '44100', el]);
   const cost = (r.cost || Math.round(secs * (V.creditsPerSecond || 17))) + isoCost;
 
   // 4-5) Mezcla con los sonidos y volumen
