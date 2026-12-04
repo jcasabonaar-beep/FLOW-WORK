@@ -366,7 +366,7 @@ const E = config.edit || {};
 // Ritmo: cuánto silencio se deja entre frases y a qué velocidad va el video (⚙️ Ajustes → Edición)
 // Cortes naturales (4/12): la palabra y la frase se terminan antes de cortar. Nunca menos de 0,15 s a cada lado de
 // una pausa ni de 0,3 s al final de la frase (el final de las palabras se apaga despacio y se oía cortado)
-const PACE = { normal: { gap: 0.55, keep: 0.36, pad: 0.12, tail: 0.32 }, corto: { gap: 0.5, keep: 0.3, pad: 0.1, tail: 0.3 }, muycorto: { gap: 0.45, keep: 0.26, pad: 0.08, tail: 0.26 } };
+const PACE = { normal: { gap: 0.7, keep: 0.55, pad: 0.15, tail: 0.5 }, corto: { gap: 0.6, keep: 0.45, pad: 0.14, tail: 0.45 }, muycorto: { gap: 0.55, keep: 0.4, pad: 0.12, tail: 0.4 } };
 function pace() {
   const s = require('../lib/settings').get();
   return { ...(PACE[s.silences] || PACE.corto), speed: Number(s.speed || E.speed || 1) || 1 };
@@ -507,7 +507,8 @@ async function render(job, v) {
     // Se corta por la primera y la última palabra que se entienden (el volumen confunde respiraciones y ruido con voz)
     const ws = words && words.length ? words : null;
     const s = ws ? Math.max(ws[0].s, s0 - 0.15) : s0;
-    const e = ws ? Math.min(Math.max(ws[ws.length - 1].e, s), e0 + 0.1) : e0;
+    // Whisper suele dar el final de la última palabra antes de tiempo: se alarga hasta donde de verdad se apaga el sonido (máx. +0,5 s)
+    const e = ws ? Math.max(ws[ws.length - 1].e, Math.min(e0 + 0.05, ws[ws.length - 1].e + 0.5)) : e0;
     // El hook arranca hablando desde el primer fotograma
     let start = Math.max(0, s - (c.n === J.clips[0].n ? 0.04 : pc.pad));
     const end = Math.min(dur, e + pc.tail);
