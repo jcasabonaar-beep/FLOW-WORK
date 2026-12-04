@@ -19,6 +19,16 @@ async function duration(file) {
   return parseFloat(out.trim());
 }
 
+// Fotogramas por segundo del vídeo (los clips de Flow van a 24)
+async function fpsOf(file) {
+  try {
+    const { out } = await exec('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', file]);
+    const [a, b] = out.trim().split('/').map(Number);
+    const f = b ? a / b : a;
+    return f > 5 && f < 121 ? f : 24;
+  } catch { return 24; }
+}
+
 async function hasAudio(file) {
   const { out } = await exec('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file]);
   return out.trim().length > 0;
@@ -52,4 +62,4 @@ async function speechBounds(file, noise = '-34dB', minSil = 0.25) {
   return [start, end, dur];
 }
 
-module.exports = { exec, ffmpeg, duration, hasAudio, speechBounds, silences };
+module.exports = { exec, ffmpeg, duration, hasAudio, speechBounds, silences, fpsOf };

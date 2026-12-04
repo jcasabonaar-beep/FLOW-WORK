@@ -108,8 +108,8 @@ async function run(job) {
   fd.append('audio', fileBlob(stsIn, 'audio/wav'), 'clean.wav');
   fd.append('model_id', V.model || 'eleven_english_sts_v2');
   fd.append('remove_background_noise', String(V.removeBackgroundNoise !== false && (av.voice.removeBackgroundNoise !== false)));
-  // Estabilidad 0,7 (antes 0,5): menos "gallos" (saltos bruscos de tono) en la voz convertida
-  fd.append('voice_settings', JSON.stringify({ stability: V.stability ?? 0.7, similarity_boost: V.similarity ?? 0.8, style: 0, use_speaker_boost: true }));
+  // Estabilidad alta y sin "speaker boost": menos "gallos" (saltos bruscos de tono) en la voz convertida
+  fd.append('voice_settings', JSON.stringify({ stability: V.stability ?? 0.85, similarity_boost: V.similarity ?? 0.8, style: 0, use_speaker_boost: V.speakerBoost ?? false }));
   // pcm_44100 solo existe en el plan Pro de ElevenLabs: se pide el mejor mp3 que permita el plan
   let r;
   for (const fmt of [V.outputFormat || 'mp3_44100_192', 'mp3_44100_128']) {
