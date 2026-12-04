@@ -27,14 +27,14 @@
     "accentFont": "Playfair Display",
     "size": 72,
     "wordsPerChunk": 4,
-    "yPercent": 46,
+    "yPercent": 62,
     "hookText": false,
     "hookSeconds": 0,
     "ctaBox": false,
     "yPercentBook": 49,
-    "style": "elegant",
+    "style": "inter",
     "accentColor": "#5EC8F0",
-    "lowercase": true
+    "lowercase": false
   },
   "location": {
     "_nota": "Rótulo de lugar y hora en los primeros segundos (abajo a la izquierda, máquina de escribir). La ciudad sale del kit de cada avatar.",

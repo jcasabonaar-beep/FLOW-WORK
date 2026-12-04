@@ -119,6 +119,77 @@ function hookText(hook) {
   return esc(hook).replace(/\*([^*]+)\*/g, `{\\fn${C.accentFont}\\i1\\fs${Math.round(C.size * 1.45)}}$1{\\fn${C.font}\\i0\\fs${Math.round(C.size * 1.05)}}`);
 }
 
+// ✨ Subtítulos "como los primeros vídeos de Emily" (subs_elegantes.py de la habilidad del chat, en 1080x1920):
+// Inter Display Bold muy apretada + la palabra clave en Instrument Serif Italic más grande, bloques de 1-2 líneas en
+// el centro, cada palabra aparece con un fundido cuando la dice, sombra suave. Mayúsculas y puntuación como se dicen.
+const CAPW = require('../lib/capwidths.json');
+const SK = { S: 108, K: 168, SP: -4.5, SPACE: 72, Y1: 1050, GAP_Y: 120, MAXW: 840, GAP: 0.45, FADE: 160 };
+function skWidth(t, k) {
+  const tab = k ? CAPW.serif : CAPW.sans;
+  const size = (k ? SK.K : SK.S) * 0.83;
+  let w = 0;
+  for (const ch of t) w += ((tab[ch] ?? tab.n ?? 550) / 1000) * size;
+  return w + 18 + (k ? 0 : SK.SP * [...t].length);
+}
+function skillCaptions(words, keys, total) {
+  const blocks = [];
+  let cur = [], lw = [0];
+  words.forEach((w, i) => {
+    const L = skWidth(w.w, keys.has(i));
+    if (cur.length && lw[lw.length - 1] + L > SK.MAXW) {
+      if (lw.length === 2) { blocks.push(cur); cur = []; lw = [0]; } else { lw.push(0); cur.push('NL'); }
+    }
+    cur.push(i); lw[lw.length - 1] += L;
+    const t = String(w.w);
+    const gap = i + 1 < words.length ? words[i + 1].s - w.e : 9;
+    const n = cur.filter((c) => c !== 'NL').length;
+    if (/[.?!]$/.test(t) || (/,$/.test(t) && n >= 2) || gap > 0.8) { blocks.push(cur); cur = []; lw = [0]; }
+  });
+  if (cur.length) blocks.push(cur);
+  const ev = [];
+  blocks.forEach((b, bi) => {
+    const idx = b.filter((c) => c !== 'NL');
+    const lines = [[]];
+    for (const c of b) { if (c === 'NL') lines.push([]); else lines[lines.length - 1].push(c); }
+    const last = words[idx[idx.length - 1]];
+    const nb = blocks[bi + 1] ? blocks[bi + 1].filter((c) => c !== 'NL')[0] : null;
+    const nstart = nb != null ? words[nb].s : total;
+    const bend = Math.min(nstart - last.e < SK.GAP ? nstart : last.e + 0.35, total);
+    idx.forEach((wi, j) => {
+      const st = words[wi].s;
+      const en = j + 1 < idx.length ? words[idx[j + 1]].s : bend;
+      if (en <= st) return;
+      lines.forEach((ln, li) => {
+        const parts = ln.map((c, n2) => {
+          const k = keys.has(c);
+          const font = k ? `\\fnInstrument Serif\\fs${SK.K}\\fsp0\\b0\\i0\\3c&HFFFFFF&\\bord4.5\\blur10.5` : `\\fnInter Display\\fs${SK.S}\\fsp${SK.SP}\\b1\\3c&H000000&\\bord3\\blur7.5`;
+          const on = k ? '\\1a&H00&\\3a&HC8&' : '\\1a&H00&\\3a&HD0&', off = '\\1a&HFF&\\3a&HFF&';
+          const a = c < wi ? on : c === wi ? `${off}\\t(0,${SK.FADE},${on})` : off;
+          const sp = n2 + 1 < ln.length ? `{\\fs${k || keys.has(ln[n2 + 1]) ? 87 : SK.SPACE}\\fsp0\\bord0} ` : '';
+          return `{${font}${a}}${esc(words[c].w)}${sp}`;
+        }).join('');
+        ev.push(`Dialogue: 6,${assTime(st)},${assTime(en)},E,,0,0,0,,{\\an2\\pos(540,${SK.Y1 + li * SK.GAP_Y})}${parts}`);
+      });
+    });
+  });
+  return ev;
+}
+// Qué palabras van en cursiva: la palabra con más peso de cada frase, una frase sí y otra no (como en los vídeos buenos)
+function skillKeys(words) {
+  const keys = new Set();
+  let start = 0, prevHad = false;
+  words.forEach((w, i) => {
+    const end = /[.?!,]$/.test(String(w.w)) || i === words.length - 1;
+    if (!end) return;
+    const ph = words.slice(start, i + 1);
+    const a = ph.length >= 3 && !prevHad ? accentIndex(ph) : -1;
+    if (a >= 0) keys.add(start + a);
+    prevHad = a >= 0;
+    start = i + 1;
+  });
+  return keys;
+}
+
 // Subtítulos en minúscula (estilo "that's what they *pumped* into it.") salvo que se desactive en config.captions.lowercase
 const low = (t) => (C.lowercase === false ? t : t.toLowerCase());
 
@@ -126,7 +197,7 @@ function buildAss(job, words, total, segs) {
   const bold = capStyle() === 'bold';
   const y = Math.round(1920 * C.yPercent / 100);
   const lines = [
-    '[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', 'WrapStyle: 0', '',
+    '[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1080', 'PlayResY: 1920', 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     bold ? `Style: Cap,${C.font},${Math.round(C.size * 0.92)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,5,2,5,60,60,0,1`
@@ -174,6 +245,13 @@ function buildAss(job, words, total, segs) {
   // Subtítulos estilo "I have *healthy* alternatives": frase de 3-4 palabras en 2 líneas,
   // la palabra clave en cursiva elegante y más grande; las palabras aparecen según las dice
   const visible = words.filter((w) => w.e > hookEnd);
+  if (capStyle() === 'inter') {
+    lines.splice(lines.indexOf('[Events]'), 0, 'Style: E,Inter Display,108,&H00FFFFFF,&H00FFFFFF,&H90000000,&H00000000,-1,0,0,0,100,100,0,0,1,3.75,0,8,0,0,0,1', '');
+    lines.push(...skillCaptions(visible, skillKeys(visible), total));
+    const word = (job.plan && job.plan.ctaWord) || job.ctaWord;
+    if (C.ctaBox) lines.push(`Dialogue: 2,${assTime(Math.max(0, total - 3.6))},${assTime(total)},Cta,,0,0,0,,{\\fad(150,0)}${esc(config.languages.en.cta.replace('{{WORD}}', word.toUpperCase()))}`);
+    return lines.join('\n') + '\n';
+  }
   const N = bold ? 3 : C.wordsPerChunk || 4;
   for (let i = 0; i < visible.length; i += N) {
     const chunk = visible.slice(i, i + N);
