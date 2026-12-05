@@ -193,6 +193,14 @@ async function api(req, res, url) {
     }
     return send(res, 200, { ...pub.queue(url.searchParams.get('avatar') ? avId : null), reminders: settings.get().publishReminders !== false });
   }
+  // 🗓️ Control de publicaciones: GET /api/schedule[?day=YYYY-MM-DD] · POST {avatar, video, net, tool, at, postId, title} (409 si ya está) · POST /api/schedule/<id> {status}
+  if (parts[1] === 'schedule') {
+    const sch = require('./lib/schedule');
+    if (method === 'POST' && parts[2]) { const body = await json(req); const it = sch.update(parts[2], body); return send(res, it ? 200 : 404, it || { error: 'no existe' }); }
+    if (method === 'POST') { const body = await json(req); const r = sch.add(body); return send(res, r.ok ? 200 : (r.dup ? 409 : 400), r); }
+    if (url.searchParams.get('check')) return send(res, 200, { exists: sch.exists(url.searchParams.get('avatar'), url.searchParams.get('check'), url.searchParams.get('net')) });
+    return send(res, 200, sch.day(url.searchParams.get('day')));
+  }
   if (parts[1] === 'playbook') { const pb = require('./lib/playbook'); return send(res, 200, { data: pb.data(avId), names: { formato: pb.FORMATS, hook: pb.HOOKS } }); }
   if (parts[1] === 'backup') {
     const bk = require('./lib/backup');

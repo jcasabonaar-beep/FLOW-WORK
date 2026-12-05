@@ -46,6 +46,8 @@ Check and answer strictly (only clear problems a viewer would notice count):
 - "people": true if a second person appears who should not be there.
 - "sameWoman": true if it is clearly the same woman with the same outfit in every frame where she appears.
 - "us": true if at least one clearly American element is visible somewhere (US flag, American kitchen, US store).
+- "hookAction": true if the FIRST frame (top-left) already shows the action happening (something being poured, thrown, cut, held up to the camera, a strong expression), false if it is a static, calm or empty start.
+- "floating": true if any frame shows an object floating in the air with no hand holding it or something passing through another object.
 ${job.videoType === 'venta' ? '- "bottle": true if the Salvora bottle (white, green lid, green SALVORA label) is clearly visible and readable in the frames of the end of the video.\n' : ''}- "notes": one short sentence in Spanish with what you saw wrong (or "").
 Read the image with the Read tool and write ${out} as JSON with those keys. Only Read and Write.`;
   await claude.run({ job, worker: 'review', prompt, tools: ['Read', 'Write'] });
@@ -79,7 +81,36 @@ async function run(job) {
     // La voz suena en todo el vídeo: ningún hueco largo sin palabras (salvo el final)
     let gap = 0;
     for (let i = 1; i < heard.length; i++) gap = Math.max(gap, heard[i].s - heard[i - 1].e);
-    add('voicegap', 'La voz suena seguida (sin aire muerto)', gap < 1.6, `hueco más largo: ${gap.toFixed(1)} s`, true);
+    add('voicegap', 'La voz suena seguida (sin aire muerto)', gap < 1.4, `hueco más largo: ${gap.toFixed(1)} s`);
+
+    // 🔎 Revisión estricta (5/12): lo que Jaime no tiene que encontrar él
+    // a) Cada clip dice su frase (Flow a veces cambia una palabra: "meet" por "miss", "two egg"…)
+    let cw = {};
+    try { cw = JSON.parse(fs.readFileSync(path.join(dir, 'edit', 'clip_words.json'), 'utf8')); } catch {}
+    const bad = [];
+    const used = job.clips.filter((c) => !c.skip && c.clip);
+    for (const c of used) {
+      const key = Object.keys(cw).find((k) => k.replace(/\\/g, '/').endsWith(c.clip.replace(/\\/g, '/')));
+      const ws = key ? cw[key] : null;
+      if (!ws || !ws.length) continue;
+      const sc = similarity(words(c.line), words(ws.map((w) => w.w).join(' ')));
+      if (sc < 0.9) bad.push(`clip ${c.n} (${Math.round(sc * 100)} %)`);
+    }
+    add('clipLines', 'Cada clip dice su frase entera y bien', !bad.length, bad.length ? 'revisar/rehacer: ' + bad.join(', ') : '');
+    // b) Ninguna palabra cortada al final de un clip: la última palabra de cada frase se oye en el vídeo final
+    const fw = heard.map((w) => norm(w.w));
+    const close = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b.slice(0, 4)) || b.startsWith(a.slice(0, 4))));
+    let pos = 0;
+    const cut = [];
+    for (const c of used) {
+      const lw = words(c.line);
+      const last = lw[lw.length - 1];
+      if (!last) continue;
+      let found = -1;
+      for (let i = pos; i < Math.min(fw.length, pos + lw.length + 12); i++) { if (close(fw[i], last)) { found = i; break; } }
+      if (found < 0) { cut.push(`clip ${c.n}: "${last}"`); pos = Math.min(fw.length, pos + Math.max(0, lw.length - 2)); } else pos = found + 1;
+    }
+    add('lastWords', 'Ninguna palabra cortada al final de cada frase', !cut.length, cut.length ? 'no se oye entera: ' + cut.join(', ') : '');
   } else {
     add('script', 'El guion final coincide con el adaptado', null, 'sin transcripción');
   }
@@ -114,6 +145,8 @@ async function run(job) {
     add('people', 'Ninguna persona extra', v.people === false, v.people ? v.notes : '');
     add('same', 'La misma avatar y ropa en todo el vídeo', v.sameWoman !== false, v.sameWoman === false ? v.notes : '', true);
     add('us', 'Elemento de EE. UU. visible', v.us !== false, v.us === false ? 'no se ve bandera ni nada americano' : '', true);
+    add('hookAction', 'El hook enseña la acción desde el primer fotograma', v.hookAction !== false, v.hookAction === false ? 'el primer plano empieza quieto' : '');
+    add('physics', 'Nada flota ni atraviesa objetos', v.floating !== true, v.floating ? v.notes : '');
     if (job.videoType === 'venta' && v.bottle === false) { const b = items.find((x) => x.key === 'bottle'); if (b) { b.ok = false; b.info += ' · no se lee la etiqueta'; } }
   } catch (e) {
     add('visual', 'Revisión visual', null, 'no pude hacerla: ' + e.message.slice(0, 80));

@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const store = require('../lib/store');
 const config = require('../config.json');
-const { exec, ffmpeg, speechBounds, hasAudio, silences, fpsOf } = require('../lib/ff');
+const { exec, ffmpeg, speechBounds, hasAudio, silences, fpsOf, voiceEnd } = require('../lib/ff');
 
 const C = config.captions;
 
@@ -510,10 +510,22 @@ async function render(job, v) {
     const ws = words && words.length ? words : null;
     const s = ws ? Math.max(ws[0].s, s0 - 0.15) : s0;
     // Whisper suele dar el final de la última palabra antes de tiempo: se alarga hasta donde de verdad se apaga el sonido (máx. +0,5 s)
-    const e = ws ? Math.max(ws[ws.length - 1].e, Math.min(e0 + 0.05, ws[ws.length - 1].e + 0.5)) : e0;
+    let e = ws ? Math.max(ws[ws.length - 1].e, Math.min(e0 + 0.05, ws[ws.length - 1].e + 0.5)) : e0;
+    // ✂️ Final del clip ajustado (5/12, "everything" cortado y aire muerto entre clips): se busca dónde se apaga
+    // de verdad la voz en la banda de la voz (aunque suene la batidora debajo) y se corta 0,22 s después.
+    // Así no queda aire muerto y nunca se come el final de la última palabra (ni la "s").
+    let tight = false;
+    if (ws) {
+      try {
+        const last = ws[ws.length - 1];
+        const ve = await voiceEnd(file, last.e, 1.0);
+        e = Math.max(last.e + 0.05, ve);
+        tight = true;
+      } catch {}
+    }
     // El hook arranca hablando desde el primer fotograma
     let start = Math.max(0, s - (c.n === J.clips[0].n ? 0.04 : pc.pad));
-    const end = Math.min(dur, e + pc.tail);
+    const end = Math.min(dur, e + (tight ? 0.22 : pc.tail));
     let { ranges, notes } = cleanRanges(start, end, words, prevWords, pc);
     // Además, cualquier silencio real dentro del clip ("mi abuela dormía… gracias a") se deja en casi nada,
     // aunque la transcripción no lo marque como pausa
@@ -547,7 +559,7 @@ async function render(job, v) {
     const still = !!(c.bottle || c.shot === 'flat' || c.shot === 'face');
     // Trozos del clip sin voz (antes de la primera palabra y después de la última): son el fondo de cocina real
     const ambKeep = [[0, s - 0.15], [e + 0.45, dur - 0.05]].filter(([a, b]) => b - a > 0.25);
-    segments.push({ n: c.n, fr, ambKeep, shot: c.shot || (c.n === J.clips[0].n ? 'hook' : 'in'), file, line: c.line, start: t, len, cut: [start, end], ranges, words, still, tail: pc.tail, speechStart: t + Math.max(0, s - start), speechEnd: t + len - pc.tail, audio: await hasAudio(file), broll });
+    segments.push({ n: c.n, fr, ambKeep, shot: c.shot || (c.n === J.clips[0].n ? 'hook' : 'in'), file, line: c.line, start: t, len, cut: [start, end], ranges, words, still, tail: tight ? 0.22 : pc.tail, speechStart: t + Math.max(0, s - start), speechEnd: t + len - (tight ? 0.22 : pc.tail), audio: await hasAudio(file), broll });
     store.log(job, 'editor', `Clip ${c.n}: voz ${s.toFixed(2)}–${e.toFixed(2)} s de ${dur.toFixed(1)} s`);
     t += len;
   }

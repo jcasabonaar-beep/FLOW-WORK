@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Control del día · Salvora Studio</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ body{padding:24px;font-family:system-ui,sans-serif}
+ table{border-collapse:collapse;width:100%;max-width:900px;margin:8px 0 24px}
+ th,td{border-bottom:1px solid #333;padding:6px 10px;text-align:left;font-size:14px}
+ .ok{color:#3ecf8e}.no{color:#ff6b6b}.muted{opacity:.6}
+ h1{font-size:20px}h2{font-size:16px;margin-top:20px}
+</style></head>
+<body>
+<h1>🗓️ Control del día <input type="date" id="d"></h1>
+<p class="muted">Cada reel una sola vez por red. Lo de hasta las 3:00 cuenta como del día anterior.</p>
+<div id="out">Cargando…</div>
+<script>
+const out = document.getElementById('out'), dI = document.getElementById('d');
+async function load() {
+  const r = await fetch('/api/schedule' + (dI.value ? '?day=' + dI.value : '')).then((r) => r.json());
+  if (!dI.value) dI.value = r.day;
+  const avs = Object.entries(r.avatars);
+  if (!avs.length) { out.innerHTML = '<p>Nada registrado para este día.</p>'; return; }
+  out.innerHTML = avs.map(([av, a]) => `<h2>${av} · ${a.count} reels</h2>` +
+    (a.missing.length ? `<p class="no">⚠️ ${a.missing.join(' · ')}</p>` : '<p class="ok">✅ Todos en IG y FB</p>') +
+    `<table><tr><th>Vídeo</th><th>Instagram</th><th>Facebook</th></tr>` +
+    a.items.map((v) => `<tr><td>${v.video}<div class="muted">${v.title || ''}</div></td>` +
+      ['ig', 'fb'].map((n) => v[n] ? `<td class="ok">${v[n].local} · ${v[n].tool} · ${v[n].status}</td>` : '<td class="no">—</td>').join('') + '</tr>').join('') +
+    '</table>').join('');
+}
+dI.onchange = load; load(); setInterval(load, 60000);
+</script>
+</body></html>

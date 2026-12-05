@@ -62,4 +62,44 @@ async function speechBounds(file, noise = '-34dB', minSil = 0.25) {
   return [start, end, dur];
 }
 
-module.exports = { exec, ffmpeg, duration, hasAudio, speechBounds, silences, fpsOf };
+
+// 🔊 Dónde se apaga DE VERDAD la voz después de una palabra (no el volumen total: con batidora, fuego o agua
+// debajo, el volumen no distingue voz de ruido). Se mira solo la banda de la voz (300-3400 Hz), se compara con
+// el nivel del fondo de ese mismo tramo y se da por terminada cuando lleva 200 ms por debajo del fondo + 4 dB.
+// Devuelve el segundo (del archivo) en que acaba la voz, buscando entre from y from+maxAfter.
+async function voiceEnd(file, from, maxAfter = 1.2) {
+  const t0 = Math.max(0, from - 0.25);
+  const len = 0.25 + maxAfter + 0.8;
+  const chunks = [];
+  await new Promise((resolve, reject) => {
+    const p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', String(t0), '-t', String(len), '-i', file,
+      '-vn', '-ac', '1', '-ar', '16000', '-af', 'highpass=f=300,lowpass=f=3400', '-f', 's16le', '-'], { windowsHide: true });
+    p.stdout.on('data', (d) => chunks.push(d));
+    p.on('error', reject);
+    p.on('close', () => resolve());
+  });
+  const buf = Buffer.concat(chunks);
+  const n = Math.floor(buf.length / 2);
+  if (n < 1600) return from;
+  const W = 320; // 20 ms
+  const db = [];
+  for (let i = 0; i + W <= n; i += W) {
+    let sum = 0;
+    for (let k = 0; k < W; k++) { const v = buf.readInt16LE((i + k) * 2); sum += v * v; }
+    db.push(20 * Math.log10(Math.sqrt(sum / W) + 1));
+  }
+  const sorted = [...db].sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.15)];
+  const peak = sorted[Math.floor(sorted.length * 0.95)];
+  const thr = Math.max(floor + 4, peak - 34);
+  const startIdx = Math.max(0, Math.round((from - t0) / 0.02) - 5);
+  const need = 10; // 200 ms seguidos por debajo
+  let run = 0;
+  for (let i = startIdx; i < db.length; i++) {
+    run = db[i] < thr ? run + 1 : 0;
+    if (run >= need) return t0 + (i - need + 1) * 0.02;
+  }
+  return Math.min(from + maxAfter, t0 + db.length * 0.02);
+}
+
+module.exports = { exec, ffmpeg, duration, hasAudio, speechBounds, silences, fpsOf, voiceEnd };
