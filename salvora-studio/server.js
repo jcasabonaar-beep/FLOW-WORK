@@ -19,6 +19,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 const pad = (n) => String(n).padStart(2, '0');
 
 function send(res, code, body) {
+  if (res.headersSent) { try { res.end(); } catch {} return; }
   res.writeHead(code, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
 }
@@ -39,14 +40,17 @@ function serveFile(req, res, file) {
   const range = req.headers.range;
   if (range && type === 'video/mp4') {
     const [a, b] = range.replace('bytes=', '').split('-');
-    const start = parseInt(a, 10), end = b ? parseInt(b, 10) : size - 1;
+    let start = parseInt(a, 10) || 0, end = b ? parseInt(b, 10) : size - 1;
+    if (end > size - 1) end = size - 1;
+    // Archivo vacío (p. ej. ffmpeg aún escribiéndolo) o rango imposible: 416 en vez de tumbar el servidor
+    if (!size || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
     res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 });
     // Al cerrar el reproductor se suelta el archivo (en Windows, si no, no se puede reemplazar)
-    const st = fs.createReadStream(file, { start, end }); res.on('close', () => st.destroy());
+    const st = fs.createReadStream(file, { start, end }); res.on('close', () => st.destroy()); st.on('error', () => res.destroy());
     return st.pipe(res);
   }
   res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Cache-Control': 'no-cache' });
-  const st = fs.createReadStream(file); res.on('close', () => st.destroy());
+  const st = fs.createReadStream(file); res.on('close', () => st.destroy()); st.on('error', () => res.destroy());
   st.pipe(res);
 }
 
@@ -75,7 +79,8 @@ async function handleUpload(job, kind, n, name, buf) {
   }
   const c = job.clips.find((x) => x.n === n);
   if (!c) throw new Error('Ese clip no existe');
-  const tmp = path.join(dir, `upload_tmp${ext}`);
+  // Nombre único: si llegan varios archivos a la vez (bandeja de Flow) no se pisan
+  const tmp = path.join(dir, `upload_tmp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}${ext}`);
   fs.writeFileSync(tmp, buf);
   if (kind === 'frame') {
     const out = `frames/frame_${pad(n)}.png`;
@@ -350,6 +355,8 @@ async function api(req, res, url) {
       const c = job.clips.find((x) => x.n === parseInt(parts[4], 10));
       if (!c) return send(res, 404, { error: 'clip' });
       for (const k of ['line', 'framePrompt', 'clipPrompt', 'feedback']) if (k in body) c[k] = body[k];
+      // Quitar (o volver a poner) un clip del montaje sin borrarlo: {skip: true|false}
+      if ('skip' in body) c.skip = !!body.skip;
       if ('line' in body) c.clipSeconds = Math.max(c.clipSeconds || 4, require('./workers/director').secondsFor(body.line));
       if (body.regenFrame) { c.frameStatus = 'regen'; c.approved = false; }
       // ✓ Vale: la marcas como revisada (se ve en verde); si luego la cambias, deja de estarlo
